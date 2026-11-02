@@ -1,5 +1,7 @@
 # Plans and findings
 
+- `TEAMMATE_MVP.md`: agent teammate's phased plan for a first public submission
+  and reproducible offline Docker draft; start here for MVP implementation.
 - `HISTORY_ASR.md`: current ASR workstream, ownership, output contract, and checks.
 - `EXPLORATION_PLAN.md`: historical exploration checklist dated October 29.
 - `FINDINGS_DRAFT.md`: early findings; newer results are in notebook section 20.
