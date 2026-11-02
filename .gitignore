@@ -1,1 +1,9 @@
 data/
+reports/
+__pycache__/
+*.py[cod]
+.venv/
+.runtime/
+*.egg-info/
+asr_output/*history*.jsonl
+asr_output/*history*.meta.json

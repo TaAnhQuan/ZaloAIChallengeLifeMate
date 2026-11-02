@@ -1,4 +1,4 @@
-"""python -m zaic_asr a.wav b.wav [--device cuda:0] [--batch-size 8] [--cache asr_cache.jsonl] [--json]"""
+"""python -m codes.zaic_asr a.wav b.wav [--device cuda:0] [--batch-size 8] [--json]"""
 import argparse
 import json
 
@@ -6,7 +6,7 @@ from .model import MODEL_ID, ASR
 
 
 def main():
-    ap = argparse.ArgumentParser(prog="zaic_asr", description="Transcribe WAV files with PhoWhisper.")
+    ap = argparse.ArgumentParser(prog="codes.zaic_asr", description="Transcribe WAV files with PhoWhisper.")
     ap.add_argument("audio", nargs="+", help="paths of WAV files")
     ap.add_argument("--model", default=MODEL_ID, help="Hugging Face model id or local folder")
     ap.add_argument("--device", default=None, help="cuda:0, cpu, ... (default: cuda if available)")

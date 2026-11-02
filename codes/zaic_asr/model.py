@@ -5,8 +5,7 @@ import json
 from pathlib import Path
 
 from .audio import SAMPLE_RATE, load_audio
-
-MODEL_ID = "vinai/PhoWhisper-small"
+from .config import MODEL_ID
 
 
 class ASR:
@@ -21,10 +20,11 @@ class ASR:
     """
 
     def __init__(self, model_id: str = MODEL_ID, device: str | None = None, cache: str | Path | None = None,
-                 language: str | None = "vi"):
+                 language: str | None = "vi", revision: str | None = None):
         self.model_id = model_id
         self.device = device
         self.language = language
+        self.revision = revision
         self.cache_path = Path(cache) if cache else None
         self._pipe = None
         self._cache: dict[str, str] = {}
@@ -44,12 +44,13 @@ class ASR:
 
         device = self.device or ("cuda:0" if torch.cuda.is_available() else "cpu")
         dtype = torch.float16 if device.startswith("cuda") else torch.float32
-        self._pipe = pipeline("automatic-speech-recognition", model=self.model_id, dtype=dtype, device=device,
+        self._pipe = pipeline("automatic-speech-recognition", model=self.model_id, revision=self.revision,
+                              dtype=dtype, device=device,
                               chunk_length_s=30)
         return self._pipe
 
     def _generate_kwargs(self) -> dict:
-        kw = {"task": "transcribe"}
+        kw = {"task": "transcribe", "do_sample": False, "num_beams": 1}
         if self.language:
             kw["language"] = self.language
         return kw
@@ -57,7 +58,8 @@ class ASR:
     # ------------------------------------------------------------------ cache
     def _key(self, path: Path) -> str:
         st = path.stat()
-        return f"{self.model_id}|{path.resolve()}|{st.st_size}|{st.st_mtime_ns}"
+        return (f"{self.model_id}|{self.revision}|{self.language}|greedy-v1|"
+                f"{path.resolve()}|{st.st_size}|{st.st_mtime_ns}")
 
     def _remember(self, items: list[tuple[str, str]]):
         if not (self.cache_path and items):
@@ -72,6 +74,8 @@ class ASR:
         return self.transcribe_many([path])[0]
 
     def transcribe_many(self, paths, batch_size: int = 8) -> list[str]:
+        if batch_size <= 0:
+            raise ValueError("batch_size must be greater than zero")
         paths = [Path(p) for p in paths]
         out: list[str | None] = [None] * len(paths)
         todo = []                                                  # (position, path, cache key)
@@ -86,6 +90,8 @@ class ASR:
             pipe = self._load()
             audio = [{"raw": load_audio(p), "sampling_rate": SAMPLE_RATE} for _, p, _ in todo]
             res = pipe(audio, batch_size=batch_size, generate_kwargs=self._generate_kwargs())
+            if len(res) != len(todo):
+                raise RuntimeError("ASR returned a different number of results than input clips")
             new = []
             for (i, _, key), r in zip(todo, res):
                 out[i] = r["text"].strip()

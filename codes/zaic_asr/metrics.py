@@ -4,9 +4,10 @@ from __future__ import annotations
 import re
 import unicodedata
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from .dataset import transcribe_records
-from .model import ASR
+if TYPE_CHECKING:
+    from .model import ASR
 
 
 def normalize(text: str) -> str:
@@ -38,6 +39,8 @@ def evaluate(asr: ASR, records, split: str = "train", root: str | Path = "data",
              batch_size: int = 8) -> dict:
     """Transcribe the final requests of the first `n` records and compare them with `audio_text`.
     Returns {"wer": corpus WER (total edits / total reference words), "n": samples, "rows": per-sample dicts}."""
+    from .dataset import transcribe_records
+
     records = list(records)[:n] if n else list(records)
     rows = transcribe_records(asr, records, split, root, include_history=False, batch_size=batch_size)
     edits = words = 0

@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from .model import ASR
+if TYPE_CHECKING:
+    from .model import ASR
 
 
 def audio_items(records, split: str, root: str | Path = "data", include_history: bool = True) -> list[dict]:
