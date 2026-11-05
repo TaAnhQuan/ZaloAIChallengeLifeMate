@@ -1,0 +1,179 @@
+{
+  "schema_version": 1,
+  "status": "measured_baseline_not_design_improvement",
+  "date": "2026-11-05",
+  "implementation_commit": "1dbafdd",
+  "metric": "lifemate-local-approx-v1",
+  "local_approximation": true,
+  "recognition_sha256": "b87d7653bf5b35ebb994d8c034bacf7aff6680f65450d6cab0facb0f4d37f441",
+  "recognition_manifest_sha256": "dedc15fb9b4550ad59a81639a4c1b5a74ef019bfea85d092b00c78cbaddb6030",
+  "configuration": {
+    "dataset_sha256": "24c42c79fbe8db932fe9817d041c0d0ca422ac8177b413cc1be0cda1fd8941a8",
+    "catalog_sha256": "a994984bb580d7e0d60166641858901d428549682ba3614dbf9269037a33cce0",
+    "suite_sha256": "f58e12d1fa15cce5c33093d88774d3dad320c8cbd63fa531fc63598bfb034af2",
+    "model_id": "Qwen/Qwen3.5-4B",
+    "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+    "quantization": "NF4 double-quant",
+    "compute_dtype": "bfloat16",
+    "seed": 0,
+    "do_sample": false,
+    "enable_thinking": false,
+    "context_limit": 16384,
+    "constrain_json": true,
+    "protocol": "grounded",
+    "guard_mode": "enforce",
+    "demonstrations": {
+      "sha256": "c78e5dc455c40961bd872a70a49f9e25ff300cdd10ef81d9c1166d429ab9c7ae",
+      "source_ids": [
+        "train_0509",
+        "train_0042",
+        "train_0030",
+        "train_0440",
+        "train_0036"
+      ]
+    },
+    "sample_budget_seconds": 28.0,
+    "source_sha256": {
+      "backend.py": "f2f7e2490a5c9d93e5271a1bd96f223337ee742e9aa05447e70daa70d5361707",
+      "benchmark.py": "3b966a43a47a058b25e0beac05180493136738f6b4704a57cb4027259f5f0369",
+      "runner.py": "9ef814f448bc351b681c793bb04ff4ccf801742195e876814aa8e76f26f64b23",
+      "inputs.py": "7bdbbb5dbf8551f36feb6b65fed158d0ec953f8e108755e981e13028082ac948",
+      "actions.py": "dbb82e792ee0827e53f8561e9ec3e78d257049c42467b43be539158974620fc5",
+      "prompts.py": "9051d6a778cda2d162ce08c73bdb38038d32caad3011fb561ea8d31c7c9757dc",
+      "constraints.py": "c04b5f377ff4f8088448dc3b30d24f380f85d4690bba674accd5e44f666a2a26",
+      "guards.py": "75a6bec60a106444f676ff3dd26c133a91ceef1285e2dafd8b42751e480aa6fd",
+      "demonstrations.py": "b7e2658946ab52a14f241aea6f311d29f179fd0d083e3958555d85dfd125f52c"
+    },
+    "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU",
+    "torch": "2.7.1+cu128",
+    "transformers": "5.22.1",
+    "sdpa_backend": "FLASH_ATTENTION only",
+    "lm_format_enforcer": "0.11.3",
+    "n_samples": 200
+  },
+  "results": {
+    "gold": {
+      "metrics": {
+        "n_samples": 200,
+        "local_score_100": 35.963095238095235,
+        "strict_success_count": 49,
+        "state_match_count": 102,
+        "terminations": {
+          "finish": 166,
+          "deadline": 26,
+          "clarification": 8
+        },
+        "parse_error_events": 0,
+        "guard_blocks": 15,
+        "business_failure_results": 5,
+        "n_predicted_calls": 441,
+        "n_gold_calls": 443,
+        "analytical_empty_call_baseline_score_100": 7.5,
+        "by_outcome": {
+          "single_call": {
+            "n_samples": 38,
+            "local_score_100": 50.43859649122807
+          },
+          "multi_call": {
+            "n_samples": 121,
+            "local_score_100": 32.44588744588744
+          },
+          "no_call": {
+            "n_samples": 15,
+            "local_score_100": 73.33333333333333
+          },
+          "clarification": {
+            "n_samples": 26,
+            "local_score_100": 9.615384615384617
+          }
+        }
+      },
+      "timing": {
+        "n_samples": 200,
+        "median_seconds": 14.064008029992692,
+        "p95_seconds": 29.427586336969398,
+        "max_seconds": 30.915491446037777,
+        "within_30s": 196,
+        "scope": "agent controller only",
+        "limitation": "excludes startup, preparation, queueing and export; not harness compliance"
+      },
+      "artifacts": {
+        "reports/validation-agent-v1/qwen35-gold/manifest.json": "1385fdfef29679a62ad24c13700dd126f803d5aa3e1ba093943a02856d55f203",
+        "reports/validation-agent-v1/qwen35-gold/traces.jsonl": "2a8ea25746ec32f931679e95fa19e1496c139cbd40b375aa09576c8ad7123e82",
+        "reports/validation-agent-v1/gold-report/predictions.jsonl": "a8f0e8c7da34fbc4dba172b4f5d7d49d8d3064e378b719781a97d54cd62ac798",
+        "reports/validation-agent-v1/gold-report/score/summary.json": "94c52d674ac1a5d9aac1d6e9b9ddcd51237fa99737cabcbc19a1c347ec3556cc",
+        "reports/validation-agent-v1/gold-report/report.json": "95835c7b24f3ba3d254f088fe7b436ceac9d9c36854c9b8b02394a03095a4ea6"
+      }
+    },
+    "asr": {
+      "metrics": {
+        "n_samples": 200,
+        "local_score_100": 15.869047619047619,
+        "strict_success_count": 24,
+        "state_match_count": 59,
+        "terminations": {
+          "finish": 177,
+          "deadline": 12,
+          "clarification": 10,
+          "call_limit": 1
+        },
+        "parse_error_events": 0,
+        "guard_blocks": 12,
+        "business_failure_results": 4,
+        "n_predicted_calls": 328,
+        "n_gold_calls": 443,
+        "analytical_empty_call_baseline_score_100": 7.5,
+        "by_outcome": {
+          "single_call": {
+            "n_samples": 38,
+            "local_score_100": 28.07017543859649
+          },
+          "multi_call": {
+            "n_samples": 121,
+            "local_score_100": 5.568673750491932
+          },
+          "no_call": {
+            "n_samples": 15,
+            "local_score_100": 80.0
+          },
+          "clarification": {
+            "n_samples": 26,
+            "local_score_100": 8.974358974358974
+          }
+        }
+      },
+      "timing": {
+        "n_samples": 200,
+        "median_seconds": 11.0141504080093,
+        "p95_seconds": 30.133275439031422,
+        "max_seconds": 31.848741265013814,
+        "within_30s": 190,
+        "scope": "ASR + agent processing",
+        "limitation": "excludes startup, preparation, queueing and export; not harness compliance"
+      },
+      "artifacts": {
+        "reports/validation-agent-v1/qwen35-asr/manifest.json": "1f7250bf554d70f967132207fb92f04b80280d5a7b605b4217adcc4fe534494b",
+        "reports/validation-agent-v1/qwen35-asr/traces.jsonl": "e113c9abf10720581981fb713799d5642aac5dc2032753b478f1fc2ebc1f5493",
+        "reports/validation-agent-v1/asr-report/predictions.jsonl": "51b68d43cf7dcd748134e66b811aad4560818cb15a4a7b21bbb0ae4900ec9718",
+        "reports/validation-agent-v1/asr-report/score/summary.json": "e06a0b82eadfec675432c702183f61e96f2206cc8e8dde08d6b60437189a1bd6",
+        "reports/validation-agent-v1/asr-report/report.json": "7aacf5e2c1daec8b0dad0b5b64c2d2a0e5e74a7d6b7aaab8568e32dbfb5b61e6"
+      }
+    }
+  },
+  "paired": {
+    "gold_higher": 59,
+    "asr_higher": 7,
+    "equal": 134,
+    "strict_both": 22,
+    "strict_gold_only": 27,
+    "strict_asr_only": 2,
+    "strict_neither": 149
+  },
+  "gold_minus_asr_score_points": 20.094047619047615,
+  "limitations": [
+    "Not an organizer score or independent blind test.",
+    "Gold text is train-only diagnostic input; not available at release.",
+    "Timing excludes startup, preparation, queueing and export; no harness compliance claim.",
+    "No design was changed between modes; this is not evidence of an implemented accuracy increase."
+  ]
+}

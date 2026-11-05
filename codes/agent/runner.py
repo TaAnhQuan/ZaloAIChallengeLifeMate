@@ -1,0 +1,152 @@
+"""Bounded sequential controller. Model backends receive detached messages only.
+
+Deadlines are checked around blocking operations and passed to the backend. Hard
+cancellation of a stalled backend is not provided by this synchronous controller.
+"""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+import json
+import math
+import time
+
+from .actions import FinishAction, parse_action
+from .inputs import AgentRequest
+from .guards import ActionGuard, GUARD_MODES
+from .prompts import build_messages, feedback_message, tool_message
+
+
+def _copy(value):
+    return json.loads(json.dumps(value, ensure_ascii=False, allow_nan=False))
+
+
+@dataclass(frozen=True)
+class Limits:
+    max_calls: int = 8
+    max_attempts: int = 12
+    max_new_tokens: int = 256
+    seconds: float = 28.0
+
+    def __post_init__(self):
+        for name in ("max_calls", "max_attempts", "max_new_tokens"):
+            if type(getattr(self, name)) is not int or getattr(self, name) <= 0:
+                raise ValueError(f"{name} must be a positive integer")
+        if isinstance(self.seconds, bool) or not math.isfinite(self.seconds) or self.seconds <= 0:
+            raise ValueError("seconds must be positive and finite")
+
+
+@dataclass
+class ExecutionResult:
+    submission: dict | None
+    status: str
+    termination_reason: str
+    elapsed_seconds: float
+    attempts: int
+    trace: list[dict]
+    limits: dict
+    production_backend: bool
+    error: dict | None = None
+
+
+def run_sample(sample_id: str, request: AgentRequest, *, env_factory, backend,
+               limits: Limits = Limits(), release: bool = True, clock=time.monotonic,
+               protocol: str = "grounded", guard_mode: str = "off",
+               demonstrations=None) -> ExecutionResult:
+    """Call env_factory exactly once; export only that environment's actual state.
+
+    env_factory is a zero-argument closure binding split/id/root. backend exposes
+    generate(messages, max_new_tokens=..., deadline=...). Scripted backends must
+    use release=False; production backends explicitly declare is_production=True.
+    No retry follows an execution exception: a write may already have occurred.
+    """
+    production = getattr(backend, "is_production", False) is True
+    if guard_mode not in GUARD_MODES:
+        raise ValueError("unknown guard mode")
+    if release and not production:
+        raise ValueError("release inference requires a production backend")
+    if not isinstance(sample_id, str) or not sample_id:
+        raise ValueError("sample_id must be nonempty text")
+    started = clock()
+    deadline = started + limits.seconds
+    trace, attempts, calls = [], 0, 0
+    env, error, submission = None, None, None
+    reason = "attempt_limit"
+    messages = build_messages(request, protocol, demonstrations=demonstrations)
+    allowed = {tool["name"] for tool in request.tools}
+    guard = ActionGuard(request) if guard_mode != "off" else None
+    try:
+        env = env_factory()
+        while attempts < limits.max_attempts:
+            if clock() >= deadline:
+                reason = "deadline"
+                break
+            if calls >= limits.max_calls:
+                reason = "call_limit"
+                break
+            attempts += 1
+            output = backend.generate(_copy(messages), max_new_tokens=limits.max_new_tokens,
+                                      deadline=deadline)
+            trace.append({"event": "generation", "attempt": attempts, "output": output})
+            if clock() >= deadline:
+                reason = "deadline"
+                break
+            try:
+                action = parse_action(output)
+            except ValueError as exc:
+                feedback = {"error": str(exc)}
+                trace.append({"event": "parse_error", **feedback})
+                # Bad non-text backend outputs are not admitted into chat messages.
+                if isinstance(output, str):
+                    messages.append({"role": "assistant", "content": output})
+                messages.append(feedback_message(feedback, protocol))
+                continue
+            messages.append({"role": "assistant", "content": output})
+            if isinstance(action, FinishAction):
+                reason = "finish"
+                break
+            validation = (env.validate(action.name, _copy(action.arguments))
+                          if action.name in allowed else {"ok": False, "error": "tool unavailable"})
+            trace.append({"event": "validation", "name": action.name, "result": _copy(validation)})
+            if validation.get("ok") is not True:
+                messages.append(feedback_message(validation, protocol))
+                continue
+            if guard is not None:
+                decision = guard.check(action.name, action.arguments)
+                trace.append({"event": "guard", "mode": guard_mode, "name": action.name,
+                              "arguments": _copy(action.arguments), "result": _copy(decision)})
+                if not decision["ok"] and guard_mode == "enforce":
+                    messages.append(feedback_message(decision, protocol))
+                    continue
+            if clock() >= deadline:
+                reason = "deadline"
+                break
+            calls += 1
+            trace.append({"event": "call_started", "name": action.name,
+                          "arguments": _copy(action.arguments)})
+            result = env.call(action.name, _copy(action.arguments))
+            trace.append({"event": "tool_result", "name": action.name, "result": _copy(result)})
+            if guard is not None:
+                guard.observe(action.name, action.arguments, result)
+            if clock() >= deadline:
+                reason = "deadline"
+                break
+            if action.name == "sys.ask_missing_info":
+                reason = "clarification" if result.get("ok") is True else "clarification_rejected"
+                break
+            messages.append(tool_message(action.name, result, protocol))
+    except Exception as exc:
+        reason = "execution_error"
+        error = {"type": type(exc).__name__, "message": str(exc)}
+    # Snapshot the one existing session even after a backend/call exception.
+    if env is not None:
+        try:
+            submission = _copy({"id": sample_id, "tool_calls": env.get_tool_calls(),
+                                "state_hash": env.get_state_hash()})
+        except Exception as exc:
+            reason = "snapshot_error"
+            error = {"type": type(exc).__name__, "message": str(exc)}
+    elapsed = clock() - started
+    if elapsed >= limits.seconds and reason in ("finish", "clarification"):
+        reason = "deadline"
+    return ExecutionResult(submission, "completed" if reason in ("finish", "clarification") else "failed",
+                           reason, elapsed, attempts, trace, asdict(limits), production, error)

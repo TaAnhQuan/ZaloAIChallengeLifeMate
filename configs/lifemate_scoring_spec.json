@@ -1,0 +1,36 @@
+{
+  "metric": "lifemate-local-approx-v1",
+  "local_approximation": true,
+  "source": "https://challenge.zalo.ai/portal/lifemate",
+  "source_tab": "Evaluation",
+  "source_api": "https://api-challenge.zalo.ai/fe/api/config-detail?name=evaluationMetric&title=1&utm_source=default&utm_medium=default&utm_campaign=default",
+  "retrieved_date": "2026-11-05",
+  "source_config_id": 42,
+  "source_updated_unix": 1792937455,
+  "source_response_sha256": "da195d371c5badbf74d5057648a7e7ac1a2adc3311d2f0c76878d5d4e129f3b9",
+  "published_core": {
+    "state_hash_gate": true,
+    "fuzzy_threshold_strictly_greater_than": 0.6,
+    "fuzzy_normalization": [
+      "lowercase",
+      "Unicode NFC"
+    ],
+    "one_to_one_calls": true,
+    "ignore_call_order": true,
+    "final_scale": 100
+  },
+  "local_assumptions": {
+    "tokenization": "whitespace split; punctuation retained; repeated tokens counted as multisets",
+    "argument_presence": "identical key sets; absent differs from null or explicit default",
+    "non_fuzzy_values": "JSON types exact, including boolean versus number and integer versus float",
+    "arrays": "ordered elementwise comparison",
+    "empty_fuzzy_text": "both whitespace-empty match; one empty does not",
+    "empty_gold_hash": "global hash gate also applied to empty-gold cases",
+    "matching": "maximum-cardinality bipartite matching; each occurrence counts once"
+  },
+  "limitations": [
+    "Organizer executable matcher was not included in the supplied kit.",
+    "Tokenizer, argument-presence/type/list details and empty-gold hash handling are explicit local choices, not proven official equivalence.",
+    "No inference execution or public-test accuracy scoring occurs in this scorer."
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "ids": [
+    "train_0606",
+    "train_1706",
+    "train_0043",
+    "train_1436",
+    "train_0562",
+    "train_0857",
+    "train_0244",
+    "train_0936",
+    "train_0152",
+    "train_1313",
+    "train_0063",
+    "train_1335",
+    "train_1638",
+    "train_1665",
+    "train_0715",
+    "train_0745",
+    "train_0422",
+    "train_0251",
+    "train_0325",
+    "train_1214",
+    "train_0778",
+    "train_1374",
+    "train_1621",
+    "train_0808",
+    "train_1338",
+    "train_1567",
+    "train_0310",
+    "train_1736",
+    "train_0103",
+    "train_1259"
+  ],
+  "selection_groups": {
+    "no_call": [
+      "train_0606",
+      "train_1706",
+      "train_0043",
+      "train_1436",
+      "train_0562"
+    ],
+    "clarification": [
+      "train_0857",
+      "train_0244",
+      "train_0936",
+      "train_0152",
+      "train_1313"
+    ],
+    "single_call": [
+      "train_0063",
+      "train_1335",
+      "train_1638",
+      "train_1665",
+      "train_0715"
+    ],
+    "multi_call": [
+      "train_0745",
+      "train_0422",
+      "train_0251",
+      "train_0325",
+      "train_1214"
+    ],
+    "history": [
+      "train_0778",
+      "train_1374",
+      "train_1621",
+      "train_0808",
+      "train_1338"
+    ],
+    "long_history": [
+      "train_1567",
+      "train_0310",
+      "train_1736",
+      "train_0103",
+      "train_1259"
+    ]
+  },
+  "seed": 0,
+  "scope": "exploratory stratified train suite; not a population estimate or held-out score",
+  "dataset_sha256": "24c42c79fbe8db932fe9817d041c0d0ca422ac8177b413cc1be0cda1fd8941a8"
+}

@@ -8,12 +8,12 @@ recommended for the ASR environment.
 
 ```text
 codes/
+  agent/                Local LLM controller, raw-audio runner, actual-result export
   zaic_asr/             ASR library (PhoWhisper wrapper) used by the agent
   asr_tools/            transcript export (history/final), WER/review reports
   demos/asr_agent/      LangChain + local Qwen demo that exercises the ASR library
   evaluation/           Gold replay through the organizer's tools
-  agent/                (planned, agent teammate) LLM agent, submission export, Docker entrypoint
-configs/                (planned) mvp.json
+configs/                Frozen development IDs and training demonstrations; release config planned
 splits/                 (planned) frozen train/validation IDs
 docs/wiki/              Wiki-style guides (ASR-Module.md)
 plans/                  Plans by area: asr/, archive/, TEAMMATE_MVP.md, PROJECT_LAYOUT.md
@@ -24,12 +24,33 @@ asr_output/             Final-request transcripts and generated history transcri
 reports/                Replay/ASR quality reports (ignored)
 .runtime/               Optional local environments, downloads, and model cache (ignored)
 requirements.txt        All pinned dependencies (ASR runtime, notebooks, demo agent)
+requirements/           Separate pinned agent benchmark environment
 pyproject.toml          Package metadata and optional dependency ranges
 ```
 
 See `plans/PROJECT_LAYOUT.md` for owners, status and the list of moved commands.
 The notebook accepts kernels launched from the root or `notebooks/`, then sets
 its working directory to the repository root.
+
+Current next steps after ASR update `1810885` are in
+[the revised agent plan](plans/agent/POST_ASR_UPDATE_PLAN.md): frozen validation
+and predicted-call scoring, verified recognition inputs, then a complete sample
+deadline and offline release. The worker now uses the ASR library directly.
+The combined suite now runs 193 tests (192 pass, one optional demo test skipped).
+ASR and agent retain separate Transformers environments; this update does not
+establish an accuracy gain or regenerate the existing public draft.
+
+The [training scorer and frozen partitions](codes/evaluation/README.md) are now
+implemented: 200 validation, 1,310 training-pool and 35 reserved development IDs,
+with no exact-audio overlap. The scorer is a documented local approximation,
+not an organizer score. A fresh-ASR preparation script and verified benchmark
+adapter are available; see [commands](codes/agent/README.md#verified-validation-recognition).
+Fresh recognition is verified for all 200 cases / 651 clips; see
+[recognition results](plans/agent/VERIFIED_ASR_VALIDATION.md).
+The [paired 200-case baseline](plans/agent/PAIRED_VALIDATION_BASELINE.md) is now
+complete: local scores **35.96/100 gold** and **15.87/100 fresh ASR**, with strict
+success **49/200** and **24/200**. These establish a baseline, not a design gain.
+Next is the complete sample budget: ten ASR-plus-agent cases exceed 30 seconds.
 
 ## Setup and tests
 
@@ -148,3 +169,84 @@ See [the ASR workstream plan](plans/asr/HISTORY_ASR.md) for the teammate handoff
 - **28 unit tests pass**; gold replay passes **1,545/1,545 samples** (3,541 calls).
 
 Generated data, reports, environments, and model weights are ignored by Git.
+
+## Agent implementation — November 3, 2026
+
+Steps 1–2 are implemented: `codes/agent/inputs.py` builds model-facing inputs from
+recognized text and permitted schemas; `actions.py` parses one strict JSON call
+or finish action. A separate train-only adapter supports gold-text diagnostics.
+Assistant history observations are preserved without executing historical calls.
+Input construction succeeds for all 1,545 train records; all 58 unit tests pass.
+`runtime.py` loads the selected split's package. `runner.run_sample` uses one
+environment, validates actions, bounds repairs/calls, and preserves actual state
+and logs after failures. `submission.write_results` exports preview JSONL and
+separate traces; complete release output rejects fixture backends and requires
+exact input-ID coverage. Four scripted training fixtures also pass against the
+organizer runtime. These are integration checks, not an agent accuracy baseline.
+
+The controller calls `backend.generate(messages, max_new_tokens=..., deadline=...)`.
+Only model-facing messages reach the backend; it receives no environment object.
+Pass a zero-argument `env_factory` binding the split, sample ID, and data root.
+Fixture backends require `release=False`; production is the default. The backend
+implements cooperative deadline stopping; the controller cannot interrupt a
+blocked prefill/kernel. Hard cancellation remains a release requirement.
+
+`backend.py` now connects pinned Qwen3 and Qwen3.5 models, and
+`python -m codes.agent.benchmark` runs a training-only comparison. Across 30
+shared cases, strict calls-plus-state success was 3/30 versus 4/30 with gold text,
+and 1/30 each with cached ASR. Both configurations need quality improvements.
+The release audio runner, public submission CLI, and Docker entrypoint remain
+future work. See [measured results](plans/AGENT_MODEL_COMPARISON.md),
+[benchmark setup](codes/agent/README.md), and
+[the agent implementation plan](plans/AGENT_IMPLEMENTATION.md).
+
+## Agent protocol experiment — November 4, 2026
+
+The agent now supports a grounded conversation policy and optional constrained
+JSON generation. The current request follows marked historical context; actual
+observations use tool messages. The decoder preserves the strict call/finish
+contract and uses the model's configured end token.
+
+All **83 tests pass** in the agent runtime. On the same 30 development IDs,
+Qwen3.5 strict success changes from 4/30 to 5/30 with gold text and stays 1/30
+with cached ASR. The final constrained runs have no format/truncation failures;
+semantic tool/argument errors still block the MVP quality gate. Use explicit
+`--protocol grounded --constrain-json` for this development configuration.
+See [results and limits](plans/AGENT_PROTOCOL_RESULTS.md) and
+[commands](codes/agent/README.md).
+
+Optional observation guards now check annotated IDs and prevent identical failed
+writes without new relevant observations. The full-train compatibility audit
+blocks zero successful gold calls. See the
+[guard implementation and evaluation](plans/AGENT_GUARD_RESULTS.md).
+Across 60 guarded evaluations, three unobserved references are blocked but strict
+success stays 5/30 gold and 1/30 ASR. Guards remain optional; the next experiment
+adds training-only tool-use demonstrations.
+
+## Training demonstrations — November 5, 2026
+
+All **93 tests pass**. Five optional training examples improve Qwen3.5 strict
+success from 5/30 to 6/30 with gold text and 1/30 to 3/30 with cached ASR, while
+increasing median loop time to 14.96s and 13.05s respectively. They remain opt-in;
+task quality and end-to-end timing gates remain open.
+
+See [sources, results and next integration step](plans/AGENT_DEMONSTRATION_RESULTS.md).
+Example IDs are excluded from development evaluation and must also stay outside
+future held-out validation. Examples never supply IDs to the actual-observation
+guard. Next is a one-sample raw-audio smoke path, then a public inference CLI.
+
+## Raw-audio runner — November 5, 2026
+
+`codes.agent.infer` now transcribes the current request and historical user
+audio in the tested ASR environment, then runs the agent in its own environment.
+All **105 tests pass**. Filtered/train runs export previews; an unfiltered public
+run requires exact coverage before exporting `submission.jsonl`. Runs use fresh
+output directories, retain actual failed calls and make no automatic retries.
+
+See [commands, smoke results and timing limits](plans/AGENT_AUDIO_RESULTS.md).
+ASR/agent processing and startup-inclusive wall time are reported separately.
+The complete public draft is now generated and verified:
+`reports/agent-public-draft-v1/submission.jsonl` contains all 634 input IDs.
+It retains 63 deadline-limited and 3 call-limit samples. See
+[full draft results and checksum](plans/PUBLIC_DRAFT_RESULTS.md).
+Accuracy, complete timing compliance and Docker release remain open.
