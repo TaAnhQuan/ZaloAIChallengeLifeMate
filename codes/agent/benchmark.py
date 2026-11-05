@@ -1,0 +1,239 @@
+"""Paired TRAIN-ONLY development benchmark; strict diagnostics, not official F1.
+
+Uses existing replay hashes as evaluation-only ground truth. No app-state files
+are accessed here. Gold text is explicitly diagnostic; ASR mode uses saved text.
+"""
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+from dataclasses import asdict
+import hashlib
+import json
+from pathlib import Path
+import random
+import statistics
+import time
+
+from .inputs import build_request, build_train_diagnostic_request
+from .runner import Limits, run_sample
+from .guards import GUARD_MODES
+from .demonstrations import load_demonstrations
+from .runtime import load_runtime
+from .prompts import PROTOCOLS, build_messages
+
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def read_jsonl(path):
+    return [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def sha(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def select_suite(records, size=30, seed=0):
+    if size < 6 or size > len(records):
+        raise ValueError("suite size must be at least six and no larger than the dataset")
+    shuffled = list(records)
+    random.Random(seed).shuffle(shuffled)
+    categories = {
+        "no_call": lambda r: not r["label"]["tool_calls"],
+        "clarification": lambda r: any(c["name"] == "sys.ask_missing_info" for c in r["label"]["tool_calls"]),
+        "single_call": lambda r: len(r["label"]["tool_calls"]) == 1,
+        "multi_call": lambda r: len(r["label"]["tool_calls"]) >= 2,
+        "history": lambda r: bool(r["history"]) and bool(r["label"]["tool_calls"]),
+        "long_history": lambda r: len(r["history"]) >= 6,
+    }
+    selected, groups = {}, {}
+    for category, predicate in categories.items():
+        ids = []
+        for record in shuffled:
+            if record["id"] not in selected and predicate(record):
+                selected[record["id"]] = record
+                ids.append(record["id"])
+                if len(ids) >= size // 6:
+                    break
+        groups[category] = ids
+    for record in shuffled:
+        if len(selected) >= size:
+            break
+        selected.setdefault(record["id"], record)
+    return {"ids": list(selected), "selection_groups": groups, "seed": seed,
+            "scope": "exploratory stratified train suite; not a population estimate or held-out score"}
+
+
+def strict_metrics(prediction, gold_calls, expected_hash):
+    """Exact-argument multiset matching. Free-text variants may be penalized.
+
+    JSON encoding preserves bool/int distinctions; object key order is ignored.
+    This intentionally does not duplicate the teammate's official/fuzzy scorer.
+    """
+    calls = prediction["tool_calls"] if prediction else []
+    encode = lambda call: json.dumps(call, ensure_ascii=False, sort_keys=True, allow_nan=False)
+    predicted, gold = Counter(map(encode, calls)), Counter(map(encode, gold_calls))
+    matches = sum((predicted & gold).values())
+    exact = predicted == gold
+    state = prediction is not None and prediction["state_hash"] == expected_hash
+    f1 = 2 * matches / (len(calls) + len(gold_calls)) if calls or gold_calls else 1.0
+    return {"state_match": state, "exact_calls": exact, "strict_calls_and_state": state and exact,
+            "strict_call_f1": f1, "n_predicted": len(calls), "n_gold": len(gold_calls)}
+
+
+def summarize(rows):
+    times = sorted(row["elapsed_seconds"] for row in rows)
+    n = len(rows)
+    return {"n": n, **{key: sum(row[key] for row in rows) / n for key in
+                          ("state_match", "exact_calls", "strict_calls_and_state", "strict_call_f1")},
+            "completed": sum(row["status"] == "completed" for row in rows),
+            "empty_baseline_strict_success": sum(row.get("empty_baseline_strict_success", False) for row in rows) / n,
+            "terminations": dict(Counter(row["termination_reason"] for row in rows)),
+            "within_28s": sum(t <= 28 for t in times),
+            "strict_success_completed_within_28s": sum(
+                row["strict_calls_and_state"] and row["status"] == "completed"
+                and row["elapsed_seconds"] <= 28 for row in rows),
+            "latency_p50": statistics.median(times),
+            "latency_p95": times[min(n - 1, int(n * .95))], "latency_max": max(times)}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--prepare", action="store_true")
+    parser.add_argument("--model", choices=("qwen3", "qwen3.5"))
+    parser.add_argument("--text-mode", choices=("gold", "cached_asr"), default="gold")
+    parser.add_argument("--protocol", choices=PROTOCOLS, default="grounded")
+    parser.add_argument("--guard-mode", choices=GUARD_MODES, default="off")
+    parser.add_argument("--constrain-json", action="store_true")
+    parser.add_argument("--demonstrations", type=Path)
+    parser.add_argument("--size", type=int, default=30)
+    parser.add_argument("--suite", type=Path, default=ROOT / "configs/agent_benchmark_ids.json")
+    parser.add_argument("--output-dir", type=Path)
+    parser.add_argument("--seconds", type=float, default=120)
+    parser.add_argument("--limit", type=int)
+    args = parser.parse_args(argv)
+    records_path = ROOT / "data/train/train.jsonl"
+    records = read_jsonl(records_path)
+    if args.prepare:
+        if args.suite.exists():
+            parser.error("suite already exists; preserve frozen ids or choose a different path")
+        suite = {**select_suite(records, args.size), "dataset_sha256": sha(records_path)}
+        args.suite.parent.mkdir(parents=True, exist_ok=True)
+        args.suite.write_text(json.dumps(suite, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"Frozen {len(suite['ids'])} training ids in {args.suite}")
+        return
+    if not args.model or not args.output_dir:
+        parser.error("--model and --output-dir are required for inference")
+    output = args.output_dir.resolve()
+    if output.is_relative_to(ROOT / "data"):
+        parser.error("output must be outside organizer data")
+    if output.exists() and any(output.iterdir()):
+        parser.error("use a fresh output directory to preserve previous results")
+    suite = json.loads(args.suite.read_text())
+    if suite["dataset_sha256"] != sha(records_path):
+        parser.error("frozen suite dataset changed")
+    replay_summary = json.loads((ROOT / "reports/gold-replay/summary.json").read_text())
+    if replay_summary["records_sha256"] != sha(records_path):
+        parser.error("gold replay dataset provenance differs")
+    hashes = {r["id"]: r["expected_state_hash"] for r in read_jsonl(ROOT / "reports/gold-replay/samples.jsonl")
+              if r["passed"]}
+    indexed = {record["id"]: record for record in records}
+    ids = suite["ids"][:args.limit] if args.limit else suite["ids"]
+    if not ids or len(ids) != len(set(ids)):
+        parser.error("empty or duplicate suite ids")
+    catalog_path = ROOT / "data/train/train_tools_catalog.json"
+    catalog = json.loads(catalog_path.read_text())
+    demonstrations = None
+    if args.demonstrations:
+        if args.protocol != "grounded":
+            parser.error("demonstrations require --protocol grounded")
+        demonstrations = load_demonstrations(args.demonstrations, excluded_ids=suite["ids"],
+            dataset_sha256=sha(records_path), catalog_sha256=sha(catalog_path))
+    transcript_provenance = {}
+    if args.text_mode == "cached_asr":
+        final_path, history_path = ROOT / "asr_output/train_final.jsonl", ROOT / "asr_output/train_history.jsonl"
+        final = {r["id"]: r["text"] for r in read_jsonl(final_path)}
+        history = {(r["id"], r["turn_index"]): r["text"] for r in read_jsonl(history_path)}
+        transcript_provenance = {"final_sha256": sha(final_path), "history_sha256": sha(history_path),
+                                 "limitation": "existing final cache lacks release ASR provenance; development only"}
+    # Build all model-facing requests before loading models or environments.
+    requests = {}
+    for sid in ids:
+        record = indexed[sid]
+        if sid not in hashes:
+            parser.error(f"missing verified expected hash for {sid}")
+        if args.text_mode == "gold":
+            requests[sid] = build_train_diagnostic_request(record, split="train", catalog=catalog)
+        else:
+            texts = {i: history[(sid, i)] for i, turn in enumerate(record["history"]) if turn["role"] == "user"}
+            requests[sid] = build_request(record, request_text=final[sid], history_text=texts, catalog=catalog)
+    runtime = load_runtime(ROOT / "data", "train")
+    from .backend import TransformersBackend
+    backend = TransformersBackend(args.model, constrain_json=args.constrain_json)
+    initial_prompt_tokens = {}
+    for sid, request in requests.items():
+        messages = build_messages(request, args.protocol, demonstrations=demonstrations)
+        prompt = backend.tokenizer.apply_chat_template(messages, tokenize=False,
+            add_generation_prompt=True, enable_thinking=False)
+        count = len(backend.tokenizer(prompt, add_special_tokens=False)["input_ids"])
+        initial_prompt_tokens[sid] = count
+        if count + Limits().max_new_tokens > backend.context_limit:
+            parser.error(f"initial context overflow for {sid}: {count}; no sample environments created")
+    # Same neutral non-dataset warmup for both models. Not counted as a sample.
+    backend.generate([{"role": "user", "content": 'Reply only with {"action":"finish"}.'}],
+                     max_new_tokens=64, deadline=time.monotonic() + 120)
+    backend.generations.clear()
+    output.mkdir(parents=True, exist_ok=True)
+    provenance = {**backend.provenance, "text_mode": args.text_mode, "suite_sha256": sha(args.suite),
+                  "protocol": args.protocol,
+                  "guard_mode": args.guard_mode,
+                  "initial_prompt_tokens": initial_prompt_tokens,
+                  "demonstrations": ({"sha256": sha(args.demonstrations),
+                                      "source_ids": list(demonstrations.source_ids)}
+                                     if demonstrations is not None else None),
+                  "ids": ids,
+                  "dataset_sha256": sha(records_path), "catalog_sha256": sha(catalog_path),
+                  "transcripts": transcript_provenance, "sample_budget_seconds": args.seconds,
+                  "scope": suite["scope"], "metric": "strict diagnostics, not official fuzzy F1",
+                  "timing": "prebuilt text; excludes ASR and model load; controller/generation/tools included"}
+    provenance["source_sha256"] = {name: sha(Path(__file__).parent / name)
+                                    for name in ("backend.py", "benchmark.py", "runner.py", "inputs.py", "actions.py", "prompts.py", "constraints.py", "guards.py", "demonstrations.py")}
+    (output / "manifest.json").write_text(json.dumps(provenance, ensure_ascii=False, indent=2) + "\n")
+    rows = []
+    for i, sid in enumerate(ids, 1):
+        backend.torch.cuda.reset_peak_memory_stats()
+        offset = len(backend.generations)
+        initial_hashes = []
+        def env_factory():
+            if initial_hashes:
+                raise RuntimeError("sample environment may be constructed only once")
+            env = runtime.ToolEnv("train", sid, root=ROOT / "data")
+            initial_hashes.append(env.get_state_hash())
+            return env
+        result = run_sample(sid, requests[sid], backend=backend,
+                            env_factory=env_factory,
+                            limits=Limits(seconds=args.seconds), protocol=args.protocol,
+                            guard_mode=args.guard_mode, demonstrations=demonstrations)
+        metrics = strict_metrics(result.submission, indexed[sid]["label"]["tool_calls"], hashes[sid])
+        row = {"id": sid, **metrics, "status": result.status, "termination_reason": result.termination_reason,
+               "elapsed_seconds": result.elapsed_seconds, "attempts": result.attempts, "error": result.error,
+               "peak_allocated_gib": backend.torch.cuda.max_memory_allocated() / 2**30,
+               "generations": backend.generations[offset:]}
+        row["empty_baseline_strict_success"] = bool(initial_hashes) and strict_metrics(
+            {"tool_calls": [], "state_hash": initial_hashes[0]},
+            indexed[sid]["label"]["tool_calls"], hashes[sid])["strict_calls_and_state"]
+        rows.append(row)
+        with (output / "samples.jsonl").open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+        with (output / "traces.jsonl").open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(asdict(result), ensure_ascii=False) + "\n")
+        summary = {**summarize(rows), "provenance": provenance,
+                   "peak_allocated_gib": max(r["peak_allocated_gib"] for r in rows)}
+        (output / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n")
+        print(f"{args.model} {args.text_mode} {i}/{len(ids)} {sid}: strict={metrics['strict_calls_and_state']} "
+              f"state={metrics['state_match']} {result.termination_reason} {result.elapsed_seconds:.2f}s", flush=True)
+
+
+if __name__ == "__main__":
+    main()

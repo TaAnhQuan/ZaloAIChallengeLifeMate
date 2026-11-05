@@ -27,7 +27,8 @@ No linter/formatter is configured.
 - `codes/asr_tools/` — dev/data-exploration tools that use the library but are never imported by it: history/final transcript export with atomic checkpoints and resume (`history.py`), WER and risk-flag reports (`metrics.py`, `audit.py`), record enumeration (`dataset.py`). See `codes/asr_tools/README.md`.
 - `codes/demos/asr_agent/` — LangChain + local Qwen (Ollama) demo that exercises the ASR library; not the solution (9B model). `python -m codes.demos.asr_agent --bench 16` or with a question.
 - `codes/evaluation/replay.py` — replays gold train labels through the organizer's `ToolEnv` and checks calls, results, call log, and state hash. Validates dataset/runtime consistency, not predictions.
-- `codes/agent/` (planned, not yet present) — LLM agent + predicted-call scorer (`codes/evaluation/matching.py`) + Docker entrypoint, per `plans/TEAMMATE_MVP.md`.
+- `codes/agent/` — implemented local Qwen backend, bounded controller, raw-audio ASR/agent runner, traces and actual submission export. The complete 634-row public draft exists locally; accuracy/timing gates remain open. The agent uses its own Transformers 5.22.1 environment; preserve ASR's 4.57.1 environment.
+- `codes/evaluation/{matching,score,splits}.py` — implemented train-only local approximate scorer and frozen 200-case validation; 35 development/example IDs are reserved and 1,310 records form the training pool. See `codes/evaluation/README.md`. Updated-ASR validation baseline and Docker remain pending.
 - `data/` (organizer kit, git-ignored, **never modify**): `train/`, `public_test/`, each with its own `zaic_tools` package, tool catalog, per-sample `*_environment/<id>/state.json`, and audio.
 - `asr_output/`: final-request transcripts (`train_final.jsonl`, `public_test_final.jsonl`) and generated history transcripts. `reports/`, `.runtime/` are git-ignored generated outputs.
 - `plans/`: plans grouped by area — `TEAMMATE_MVP.md` (agent), `asr/` (ASR workstream), `archive/` (historical, paths outdated), `PROJECT_LAYOUT.md` (owners and status). Notebook: `notebooks/data_explore_with_asr_result.ipynb`.
@@ -35,6 +36,10 @@ No linter/formatter is configured.
 ## Plans
 
 When you draft a plan (including in plan mode), also save it inside this repository as `plans/<area>/<TOPIC>.md` (`asr/` for ASR work) and link it from `plans/README.md`. Do not leave it only in `~/.claude/plans/`. Update the saved file when the plan changes, and tick boxes as work is finished.
+
+Current agent sequence after the ASR update: `plans/agent/POST_ASR_UPDATE_PLAN.md`.
+The user is the agent member and owns predicted-call scoring/frozen validation
+as well as agent integration; the other member owns ASR internals and exports.
 
 ## Hard rules (competition + data integrity)
 

@@ -2,17 +2,39 @@
 
 Plans are grouped by area. Save new plans as `plans/<area>/<TOPIC>.md` and link them here.
 
+- **Current agent sequence:** [`agent/POST_ASR_UPDATE_PLAN.md`](agent/POST_ASR_UPDATE_PLAN.md)
+  — integrated ASR update, compatibility checks, ownership, validation/scoring,
+  complete timing budget and release decisions.
+- [`agent/SCORING_AND_VALIDATION.md`](agent/SCORING_AND_VALIDATION.md): implemented
+  local approximate scorer, frozen 200-case validation, verification and scores
+  from historical saved development predictions.
 - `PROJECT_LAYOUT.md`: the repository layout, who owns what, and what is still missing.
+- `PUBLIC_DRAFT_RESULTS.md`: complete 634-row public draft, checksum, actual-call
+  verification, failures, timing and remaining accuracy/release gates.
+- `AGENT_AUDIO_RESULTS.md`: raw-WAV ASR/agent runner, isolated environments,
+  preview/full-public export commands, timing semantics and smoke validation.
+- `AGENT_DEMONSTRATION_RESULTS.md`: November 5 training-only example sources,
+  prompt integration, leakage checks and paired development experiment.
+- `AGENT_GUARD_RESULTS.md`: reference provenance, failed-write retry controls,
+  full-train gold compatibility audit, and guarded model evaluation.
+- `AGENT_PROTOCOL_RESULTS.md`: November 4 conversation/JSON-decoding changes,
+  verified development results, output reliability, and remaining grounding work.
+- `AGENT_MODEL_COMPARISON.md`: measured Qwen3/Qwen3.5 results on 30 shared train
+  cases in gold/ASR modes; current evidence and next agent work.
+- `AGENT_MODEL_RESEARCH.md`: sourced model comparison, recommended first model,
+  candidate revisions, memory considerations, and benchmark acceptance criteria.
+- `AGENT_IMPLEMENTATION.md`: next coding steps for agent contracts, execution,
+  local-model integration, validation, and audio; includes decisions and gates.
 - `TEAMMATE_MVP.md`: agent teammate's phased plan for a first public submission
   and reproducible offline Docker draft; start here for MVP implementation.
 
 ASR workstream (`asr/`):
 
 - `asr/HISTORY_ASR.md`: ASR workstream, ownership, output contract, and checks.
-- `asr/ASR_TASK1_PUBLIC_HISTORY.md`, `asr/ASR_TASK2_PROVENANCE.md`: task checklists
-  (public-test history transcripts; fingerprinted final-request transcripts).
-- `asr/ASR_LIBRARY_PLAN.md`: turning `codes/zaic_asr` into a thread-safe library for the agent.
-- `asr/ASR_HANDOFF_AGENT.md`: how the agent teammate uses the ASR library and the exported transcripts.
+- The upstream index mentions `ASR_TASK1_PUBLIC_HISTORY.md`,
+  `ASR_TASK2_PROVENANCE.md`, `ASR_LIBRARY_PLAN.md` and `ASR_HANDOFF_AGENT.md`;
+  those files are not included in commit `1810885`. The available library
+  contract is in `codes/zaic_asr/README.md` and `docs/wiki/ASR-Module.md`.
 
 Historical (`archive/`):
 
