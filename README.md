@@ -8,23 +8,28 @@ recommended for the ASR environment.
 
 ```text
 codes/
-  zaic_asr/             PhoWhisper wrapper, history transcription, WER/review reports
+  zaic_asr/             ASR library (PhoWhisper wrapper) used by the agent
+  asr_tools/            transcript export (history/final), WER/review reports
+  demos/asr_agent/      LangChain + local Qwen demo that exercises the ASR library
   evaluation/           Gold replay through the organizer's tools
-plans/                  Workstream plans and historical findings
+  agent/                (planned, agent teammate) LLM agent, submission export, Docker entrypoint
+configs/                (planned) mvp.json
+splits/                 (planned) frozen train/validation IDs
+docs/wiki/              Wiki-style guides (ASR-Module.md)
+plans/                  Plans by area: asr/, archive/, TEAMMATE_MVP.md, PROJECT_LAYOUT.md
 notebooks/              Exploration notebook, including its saved outputs
-tests/                  Standard-library unit tests; no dataset/model required
-requirements/           Archived dependency snapshot and tested runtime versions
+tests/                  Unit tests named after the package they cover; no dataset/model required
 data/                   Organizer kit (ignored; do not modify)
 asr_output/             Final-request transcripts and generated history transcripts
 reports/                Replay/ASR quality reports (ignored)
 .runtime/               Optional local environments, downloads, and model cache (ignored)
-pyproject.toml          Current package metadata and optional dependencies
+requirements.txt        All pinned dependencies (ASR runtime, notebooks, demo agent)
+pyproject.toml          Package metadata and optional dependency ranges
 ```
 
-The original files have moved: Python packages are now under `codes/`, planning
-documents under `plans/`, and the notebook under `notebooks/`. Dataset and saved
-transcript paths are unchanged. The notebook accepts kernels launched from the
-root or `notebooks/`, then sets its working directory to the repository root.
+See `plans/PROJECT_LAYOUT.md` for owners, status and the list of moved commands.
+The notebook accepts kernels launched from the root or `notebooks/`, then sets
+its working directory to the repository root.
 
 ## Setup and tests
 
@@ -45,26 +50,32 @@ python -B -m unittest discover -s tests -v
 ```
 
 Choose a PyTorch wheel using the [official installation guide](https://pytorch.org/get-started/locally/).
-`requirements/notebook-original.txt` is an archived environment dump, not the
-current installation recipe. The ASR adapter targets Transformers 4.57.1.
-The tested Linux/CUDA runtime pins are in
-`requirements/asr-runtime-linux-cu128.txt`. When the local runtime from this
-session is present, use `.runtime/asr-venv/bin/python` for ASR commands.
+The ASR adapter targets Transformers 4.57.1. Everything (ASR runtime, notebooks,
+demo agent) is pinned in one file, `requirements.txt` (tested on Python 3.12 with
+CUDA 12.8; Linux-only and Windows-only packages carry platform markers):
+
+```bash
+python -m pip install -r requirements.txt
+python -m pip install --no-deps -e .
+```
+
+When the local runtime from this session is present, use `.runtime/asr-venv/bin/python`
+for ASR commands.
 
 ## Training-history transcription
 
 ```bash
 # Enumerate user history turns and check file coverage; no model/download needed.
-python3 -B -m codes.zaic_asr.history --dry-run --report-dir reports/history-preflight
+python3 -B -m codes.asr_tools.history --dry-run --report-dir reports/history-preflight
 
 # First GPU check: 20 history clips, with separate output/report files.
-python -B -m codes.zaic_asr.history --device cuda:0 --batch-size 8 --limit 20 --output asr_output/train_history_smoke.jsonl --report-dir reports/history-asr-smoke
+python -B -m codes.asr_tools.history --device cuda:0 --batch-size 8 --limit 20 --output asr_output/train_history_smoke.jsonl --report-dir reports/history-asr-smoke
 
 # Full training history. Rerun the same command to resume a checkpoint.
-python -B -m codes.zaic_asr.history --device cuda:0 --batch-size 8
+python -B -m codes.asr_tools.history --device cuda:0 --batch-size 8
 
 # Rebuild WER and review reports without loading the model.
-python3 -B -m codes.zaic_asr.history --audit-only
+python3 -B -m codes.asr_tools.history --audit-only
 ```
 
 The v3.2.0 kit has 3,491 user-history clips. Only user turns in `train.history`
@@ -124,8 +135,9 @@ Each run replaces its reports. Exit codes: `0` all selected samples pass, `1`
 replay failures, `2` setup/input errors. Different splits' `zaic_tools` packages
 must run in separate Python processes.
 
-See [the ASR workstream plan](plans/HISTORY_ASR.md) for the teammate handoff and
-[the ASR API](codes/zaic_asr/README.md) for individual-file transcription.
+See [the ASR workstream plan](plans/asr/HISTORY_ASR.md) for the teammate handoff and
+[the ASR library](codes/zaic_asr/README.md) for individual-file transcription and
+[the ASR tools](codes/asr_tools/README.md) for transcript export.
 
 ## Verified baseline — November 2, 2026
 

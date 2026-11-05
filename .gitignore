@@ -7,3 +7,5 @@ __pycache__/
 *.egg-info/
 asr_output/*history*.jsonl
 asr_output/*history*.meta.json
+asr_output/*final_verified*.jsonl
+asr_output/*final_verified*.meta.json

@@ -1,22 +1,21 @@
-"""zaic_asr: speech recognition for ZAC 2026 with vinai/PhoWhisper-small.
+"""zaic_asr: the ASR library for ZAC 2026 (vinai/PhoWhisper-small). Audio paths in, text out.
 
     from codes.zaic_asr import ASR
-    asr = ASR()                                        # the model loads on the first call
-    asr.transcribe("data/train/audio/x.wav")           # -> transcript
+    asr = ASR(offline=True)                            # the model loads on the first call
     asr.transcribe_many(paths, batch_size=8)           # -> list of transcripts, same order
+
+Transcript export, WER and data-exploration helpers live in `codes.asr_tools`, not here.
 """
 from importlib import import_module
 
 _EXPORTS = {
-    "load_audio": ".audio",
-    "audio_items": ".dataset",
-    "transcribe_records": ".dataset",
-    "evaluate": ".metrics",
-    "normalize": ".metrics",
-    "wer": ".metrics",
     "ASR": ".model",
-    "MODEL_ID": ".config",
     "transcribe": ".model",
+    "load_audio": ".audio",
+    "audio_fingerprint": ".fingerprint",
+    "configure_determinism": ".runtime",
+    "MODEL_ID": ".config",
+    "REVISION": ".config",
 }
 __all__ = list(_EXPORTS)
 
