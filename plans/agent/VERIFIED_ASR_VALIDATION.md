@@ -66,7 +66,11 @@ The public draft remains unchanged, SHA256
 `abacb5561fa1d275de0a09b566140bc071a2b133e974fe9952d996a63f54099b`.
 No new public trial or submission upload was performed.
 
-## Next agent task
+## Paired baseline follow-up
+
+The task below has subsequently completed on all 200 cases in both modes. See
+`PAIRED_VALIDATION_BASELINE.md`: local scores 35.96 gold / 15.87 ASR, strict
+successes 49/200 / 24/200. Complete sample timing is now next.
 
 Run the fixed Qwen3.5 configuration on the **same frozen 200 IDs** in gold-text
 and verified-ASR modes. Keep grounded protocol, constrained JSON, enforced guards,
@@ -76,8 +80,8 @@ scorer and report strict success, state match, failure counts and ASR-plus-agent
 timing. The validation analytical empty-call baseline is **7.5/100**.
 
 Do not change prompts/examples from inspecting validation failures before both
-baseline runs finish. No validation agent predictions or agent accuracy are
-reported here. Later Qwen3/Qwen3.5 comparisons must share these inputs/settings;
+baseline runs finish. This recognition report itself contains no agent accuracy
+measurement; use the paired baseline report above. Later Qwen3/Qwen3.5 comparisons must share these inputs/settings;
 the old development comparison cannot rank the current protocol.
 
 The 28s cap excludes ASR and is not a full deadline guarantee. Follow the next

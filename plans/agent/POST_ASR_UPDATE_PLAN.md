@@ -74,7 +74,7 @@ if you explicitly agree with the other member. No ASR internals were changed her
 
 **Implemented.** See `SCORING_AND_VALIDATION.md` for artifacts, verification and
 historical development scores. Step 2's recognition preparation and adapter are
-implemented; paired validation agent predictions remain next.
+implemented; the paired validation baseline is now complete. Step 3 is next.
 
 - [x] `codes/evaluation/splits.py`: freeze a seeded, stratified 200-case train
   validation set; preserve dataset hash, seed and selection method.
@@ -122,7 +122,7 @@ without labels is not supported.
   apply even when `--limit` selects a preview. Frozen split files need no edits.
 - [x] Report WER/disagreements on train only and keep raw recognition unchanged.
   No ID-to-answer caches or transcript exports may be required by the release.
-- [ ] Run the fixed current agent on gold text and new recognized text on the
+- [x] Run the fixed current agent on gold text and new recognized text on the
   same validation IDs. Include an empty-call baseline and both strict and
   spec-based scores. This separates recognition loss from agent decision errors.
 
@@ -134,12 +134,18 @@ ASR member supplies a provenance-compatible handoff. Do not wait for a full
 Completed recognition: **200 samples / 651 clips**, ready and verified. Current
 request WER **36.07%**, historical user WER **33.76%**; 99/200 current texts differ
 from the old unverified cache. See `VERIFIED_ASR_VALIDATION.md` for artifacts,
-checks and limitations. Paired gold/verified-ASR agent inference is next.
+checks and limitations. The paired run is complete: gold **35.96/100, 49/200
+strict**, fresh ASR **15.87/100, 24/200 strict**. Both use the same fixed agent.
+See `PAIRED_VALIDATION_BASELINE.md` and `configs/agent_validation_baseline_v1.json`.
 
-**Gate:** a reproducible, labeled-by-mode validation baseline. The two-clip smoke
-completed here is not sufficient to claim corpus parity or recognition accuracy.
+**Gate:** the 200-case baseline is measured and labeled by mode. It is a local
+approximate score, not an organizer score or evidence of a design improvement.
 
 ## Step 3 — Enforce a complete sample budget and preserve snapshots
+
+The new validation baseline has **10/200 fresh-ASR samples over 30s** on the
+ASR-plus-agent processing measure (p95 30.133s, max 31.849s), with 12 agent
+deadlines and one call limit. Use it as the fixed reference for this phase.
 
 Public draft v1 has 63 agent deadlines, 3 call-limit cases and **20 samples over
 30s** even under the ASR-plus-agent processing measure. ASR median/max were

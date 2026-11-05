@@ -47,9 +47,10 @@ not an organizer score. A fresh-ASR preparation script and verified benchmark
 adapter are available; see [commands](codes/agent/README.md#verified-validation-recognition).
 Fresh recognition is verified for all 200 cases / 651 clips; see
 [recognition results](plans/agent/VERIFIED_ASR_VALIDATION.md).
-Next is the paired gold/verified-ASR agent baseline on those 200 IDs;
-no validation agent predictions have been generated yet. See
-[checks and historical rescoring](plans/agent/SCORING_AND_VALIDATION.md).
+The [paired 200-case baseline](plans/agent/PAIRED_VALIDATION_BASELINE.md) is now
+complete: local scores **35.96/100 gold** and **15.87/100 fresh ASR**, with strict
+success **49/200** and **24/200**. These establish a baseline, not a design gain.
+Next is the complete sample budget: ten ASR-plus-agent cases exceed 30 seconds.
 
 ## Setup and tests
 

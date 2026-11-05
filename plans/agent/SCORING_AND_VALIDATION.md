@@ -104,12 +104,18 @@ train labels only in the evaluation process and does not enter the inference
 interface. Existing public `submission.jsonl` retains checksum
 `abacb5561fa1d275de0a09b566140bc071a2b133e974fe9952d996a63f54099b`.
 
-No predictions have yet been generated for the new 200-case validation set.
+At this scoring milestone, no predictions had yet been generated for the new
+200-case validation set. The later completed baseline is in
+`PAIRED_VALIDATION_BASELINE.md` (35.96 gold / 15.87 fresh-ASR local score).
 No public score is inferred. Deadlines and call-limit statuses are reported
 separately from quality; controller timing alone does not establish end-to-end
 30-second compliance.
 
-## Next implementation step
+## Follow-up implementation
+
+The recognition and paired-baseline work below is now complete; see
+`VERIFIED_ASR_VALIDATION.md` and `PAIRED_VALIDATION_BASELINE.md`. The next active
+phase is the complete sample budget in `POST_ASR_UPDATE_PLAN.md`.
 
 Generate recognition for these 200 IDs with the updated sample-oriented ASR
 worker, pinned settings, fixed clip order/batching, cache disabled and complete

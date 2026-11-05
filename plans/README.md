@@ -14,6 +14,9 @@ Plans are grouped by area. Save new plans as `plans/<area>/<TOPIC>.md` and link 
 - [`agent/VERIFIED_ASR_VALIDATION.md`](agent/VERIFIED_ASR_VALIDATION.md): verified
   fresh recognition for 200 cases / 651 clips, WER, adapter checks and the next
   paired agent baseline.
+- [`agent/PAIRED_VALIDATION_BASELINE.md`](agent/PAIRED_VALIDATION_BASELINE.md):
+  completed 200-case gold/fresh-ASR runs, measured quality/timing and the reference
+  for future design improvements.
 - `PROJECT_LAYOUT.md`: the repository layout, who owns what, and what is still missing.
 - `PUBLIC_DRAFT_RESULTS.md`: complete 634-row public draft, checksum, actual-call
   verification, failures, timing and remaining accuracy/release gates.
