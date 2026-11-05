@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from .model import ASR
+    from codes.zaic_asr.model import ASR
 
 
 def audio_items(records, split: str, root: str | Path = "data", include_history: bool = True) -> list[dict]:

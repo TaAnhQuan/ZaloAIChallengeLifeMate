@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from .model import ASR
+    from codes.zaic_asr.model import ASR
 
 
 def normalize(text: str) -> str:

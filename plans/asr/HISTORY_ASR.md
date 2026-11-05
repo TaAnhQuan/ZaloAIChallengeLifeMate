@@ -2,7 +2,7 @@
 
 ## Ownership
 
-This workstream owns `codes/zaic_asr/`, history transcript artifacts under
+This workstream owns `codes/zaic_asr/` (library) and `codes/asr_tools/` (export tools), history transcript artifacts under
 `asr_output/`, ASR reports, and its tests. The other teammate can independently
 own predicted-call scoring and the agent loop under `codes/evaluation/` and a
 future `codes/agent/`. Coordinate shared GPU time and changes to this output
@@ -10,7 +10,7 @@ contract. Neither side should modify organizer files.
 
 ## Steps and decisions
 
-1. Run `python -m codes.zaic_asr.history --dry-run --report-dir reports/history-preflight`.
+1. Run `python -m codes.asr_tools.history --dry-run --report-dir reports/history-preflight`.
    Verify training-history count and audio coverage. The v3.2.0 kit expects
    3,491 clips. No model dependencies are needed for this step.
 2. Run a 20-clip smoke test into separate files, using the README command.

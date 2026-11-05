@@ -5,8 +5,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from codes.zaic_asr.audit import audit_rows, review_candidates, risk_cues
-from codes.zaic_asr.history import collect_history, load_completed, main, transcribe_batches
+from codes.asr_tools.audit import audit_rows, review_candidates, risk_cues
+from codes.asr_tools.history import collect_history, collect_items, load_completed, main, transcribe_batches
 
 
 class Recognizer:
@@ -105,8 +105,8 @@ class HistoryTests(unittest.TestCase):
     def test_duplicate_checkpoint_keys_are_rejected(self):
         completed = {}
         self.run_batches(Recognizer({"first.wav": "a", "second.wav": "b"}), completed)
-        text = self.output.read_text()
-        self.output.write_text(text + text)
+        text = self.output.read_text(encoding="utf-8")
+        self.output.write_text(text + text, encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "duplicate or unknown"):
             load_completed(self.output, self.items)
 
@@ -133,9 +133,9 @@ class HistoryTests(unittest.TestCase):
         report = self.root / "report"
         args = ["--data-root", str(self.data), "--output", str(self.output), "--report-dir", str(report)]
         predictor = Recognizer({"first.wav": "gọi cho Minh nhé", "second.wav": "nhắc tôi tám giờ tối mai"})
-        with patch("codes.zaic_asr.history.make_predictor", return_value=predictor):
+        with patch("codes.asr_tools.history.make_predictor", return_value=predictor):
             self.assertEqual(main(args), 0)
-        with patch("codes.zaic_asr.history.make_predictor", side_effect=AssertionError("audit must not load a model")):
+        with patch("codes.asr_tools.history.make_predictor", side_effect=AssertionError("audit must not load a model")):
             self.assertEqual(main(args + ["--audit-only"]), 0)
             self.assertEqual(main(args + ["--batch-size", "2"]), 2)
         summary = json.loads((report / "summary.json").read_text())
@@ -149,6 +149,130 @@ class HistoryTests(unittest.TestCase):
         self.run_batches(retry, completed)
         self.assertEqual([p.name for p in retry.paths], ["first.wav"])
         self.assertEqual(completed[("train_1", "u0")]["text"], "a")
+
+    def make_public_split(self):
+        """A public_test-shaped folder: same layout, but no gold text anywhere."""
+        (self.data / "public_test" / "audio").mkdir(parents=True)
+        record = {
+            "id": "public_1", "audio": "audio/final.wav",
+            "history": [
+                {"role": "user", "audio": "audio/first.wav"},
+                {"role": "assistant", "text": "Đã gọi."},
+                {"role": "user", "audio": "audio/second.wav"},
+            ],
+        }
+        (self.data / "public_test" / "public_test.jsonl").write_text(
+            json.dumps(record, ensure_ascii=False) + "\n", encoding="utf-8")
+        for name in ["first.wav", "second.wav", "final.wav"]:
+            (self.data / "public_test" / "audio" / name).write_bytes(b"public audio " + name.encode())
+
+    def test_public_split_has_no_reference_and_uses_its_own_paths(self):
+        self.make_public_split()
+        items, _ = collect_history(self.data, "public_test")
+        self.assertEqual([r["kind"] for r in items], ["u0", "u2"])
+        self.assertEqual([r["ref"] for r in items], [None, None])
+        self.assertEqual([r["path"] for r in items],
+                         ["public_test/audio/first.wav", "public_test/audio/second.wav"])
+
+    def test_train_still_requires_a_reference(self):
+        del self.record["history"][0]["audio_text"]
+        self.write_record()
+        with self.assertRaisesRegex(ValueError, "missing training reference"):
+            collect_history(self.data)
+
+    def test_public_cli_transcribes_resumes_and_reports_coverage_only(self):
+        self.make_public_split()
+        output, report = self.root / "out" / "public_history.jsonl", self.root / "pub_report"
+        args = ["--data-root", str(self.data), "--split", "public_test",
+                "--output", str(output), "--report-dir", str(report)]
+        predictor = Recognizer({"first.wav": "gọi cho Minh", "second.wav": "nhắc tôi tám giờ"})
+        with patch("codes.asr_tools.history.make_predictor", return_value=predictor):
+            self.assertEqual(main(args), 0)
+        with patch("codes.asr_tools.history.make_predictor", side_effect=AssertionError("must not load a model")):
+            self.assertEqual(main(args + ["--audit-only"]), 0)
+        rows = [json.loads(l) for l in output.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual([(r["id"], r["turn_index"], r["ref"]) for r in rows],
+                         [("public_1", 0, None), ("public_1", 2, None)])
+        self.assertTrue(all(len(r["audio_sha256"]) == 64 and r["text"] for r in rows))
+        summary = json.loads((report / "summary.json").read_text(encoding="utf-8"))
+        self.assertEqual((summary["split"], summary["n_transcribed"], summary["status"]),
+                         ("public_test", 2, "complete"))
+        self.assertIsNone(summary["corpus_wer"])
+        self.assertFalse((report / "review_queue.csv").exists())
+
+    def test_public_changed_audio_is_detected(self):
+        self.make_public_split()
+        items, _ = collect_history(self.data, "public_test")
+        completed = {}
+        transcribe_batches(items, items, completed, data_root=self.data, output=self.output,
+                           predictor_factory=lambda: Recognizer({"first.wav": "a", "second.wav": "b"}),
+                           batch_size=8)
+        (self.data / "public_test/audio/first.wav").write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError, "audio changed"):
+            transcribe_batches(items, items, completed, data_root=self.data, output=self.output,
+                               predictor_factory=lambda: Recognizer({}), batch_size=8)
+
+    def test_final_kind_picks_one_clip_per_sample(self):
+        (self.data / "train" / "audio" / "final.wav").write_bytes(b"final audio")
+        items, _ = collect_items(self.data, "train", "final")
+        self.assertEqual(len(items), 1)
+        self.assertEqual((items[0]["id"], items[0]["kind"], items[0]["turn_index"]), ("train_1", "final", None))
+        self.assertEqual(items[0]["path"], "train/audio/final.wav")
+        self.assertEqual(items[0]["ref"], "Final request must not be transcribed")
+
+    def test_public_final_kind_has_no_reference(self):
+        self.make_public_split()
+        items, _ = collect_items(self.data, "public_test", "final")
+        self.assertEqual([(r["kind"], r["path"], r["ref"]) for r in items],
+                         [("final", "public_test/audio/final.wav", None)])
+
+    def test_final_kind_rejects_unsafe_path_and_missing_train_reference(self):
+        self.record["audio"] = "train_environment/train_1/state.json"
+        self.write_record()
+        with self.assertRaisesRegex(ValueError, "unsafe or unsupported"):
+            collect_items(self.data, "train", "final")
+        self.record["audio"] = "audio/final.wav"
+        del self.record["audio_text"]
+        self.write_record()
+        with self.assertRaisesRegex(ValueError, "missing training reference"):
+            collect_items(self.data, "train", "final")
+
+    def test_unknown_kind_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "unknown audio kind"):
+            collect_items(self.data, "train", "everything")
+
+    def test_default_kind_is_still_history(self):
+        self.assertEqual(collect_items(self.data)[0], self.items)
+
+    def test_final_cli_uses_its_own_default_files_and_leaves_old_exports_alone(self):
+        (self.data / "train" / "audio" / "final.wav").write_bytes(b"final audio")
+        old = self.root / "asr_output" / "train_final.jsonl"
+        old.parent.mkdir()
+        old.write_text('{"id": "train_1", "text": "old", "ref": "x"}\n', encoding="utf-8")
+        args = ["--data-root", str(self.data), "--kind", "final"]
+        with patch("codes.asr_tools.history.PROJECT_ROOT", self.root),                 patch("codes.asr_tools.history.make_predictor", return_value=Recognizer({"final.wav": "yêu cầu cuối"})):
+            self.assertEqual(main(args), 0)
+        with patch("codes.asr_tools.history.PROJECT_ROOT", self.root),                 patch("codes.asr_tools.history.make_predictor", side_effect=AssertionError("resume must not load a model")):
+            self.assertEqual(main(args), 0)
+        new = self.root / "asr_output" / "train_final_verified.jsonl"
+        rows = [json.loads(l) for l in new.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual([(r["id"], r["kind"], r["turn_index"], r["text"]) for r in rows],
+                         [("train_1", "final", None, "yêu cầu cuối")])
+        self.assertEqual(len(rows[0]["audio_sha256"]), 64)
+        self.assertEqual(json.loads(old.read_text(encoding="utf-8"))["text"], "old")
+        summary = json.loads((self.root / "reports" / "final-asr" / "summary.json").read_text(encoding="utf-8"))
+        self.assertEqual((summary["kind"], summary["n_transcribed"], summary["status"]), ("final", 1, "complete"))
+
+    def test_final_clip_changed_audio_is_detected(self):
+        (self.data / "train" / "audio" / "final.wav").write_bytes(b"final audio")
+        items, _ = collect_items(self.data, "train", "final")
+        completed = {}
+        transcribe_batches(items, items, completed, data_root=self.data, output=self.output,
+                           predictor_factory=lambda: Recognizer({"final.wav": "a"}), batch_size=8)
+        (self.data / "train/audio/final.wav").write_bytes(b"different")
+        with self.assertRaisesRegex(ValueError, "audio changed"):
+            transcribe_batches(items, items, completed, data_root=self.data, output=self.output,
+                               predictor_factory=lambda: Recognizer({}), batch_size=8)
 
     def test_audit_weights_words_rather_than_averaging_sample_wer(self):
         rows = [{"id": "a", "kind": "u0", "ref": "a b c d", "text": "a b c d"},

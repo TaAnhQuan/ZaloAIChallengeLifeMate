@@ -46,7 +46,7 @@ Useful existing commands, from the repository root:
 ```bash
 python3 -B -m unittest discover -s tests -v
 python3 -B -m codes.evaluation.replay
-python3 -B -m codes.zaic_asr.history --audit-only
+python3 -B -m codes.asr_tools.history --audit-only
 ```
 
 ## Responsibilities
