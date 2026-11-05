@@ -9,6 +9,65 @@ python3 -B -m unittest discover -s tests -v
 
 ## Paired Qwen development benchmark
 
+### Verified validation recognition
+
+Freeze IDs before generation. The current validation selection is
+`splits/val_ids.json` (200 cases). Prepare raw-audio recognition in the isolated
+ASR environment; no LLM or tool environments are created:
+
+```bash
+HF_HOME="$PWD/.runtime/huggingface" HF_HUB_OFFLINE=1 \
+  .runtime/agent-venv/bin/python -B -m codes.agent.prepare_asr \
+  --split train --ids-file splits/val_ids.json \
+  --asr-python .runtime/asr-venv/bin/python \
+  --output-dir reports/validation-asr-v1
+```
+
+Use a fresh output directory for each new run. The artifact records dataset,
+catalog, selection, source, WAV and output hashes, dependency versions and pinned
+PhoWhisper revision. Current requests precede historical user clips with original
+turn indices; batching is `min(sample_clips, 8)`, seed 0, greedy, cache disabled.
+Worker failures retain partial files with failed status and never retry.
+
+`recognition.load_recognition` checks all selected cases and current WAV hashes
+before returning sanitized `AgentRequest` objects. Missing text, duplicate IDs,
+changed sources, stale hashes, extra `ref` fields and incomplete runs fail before
+agent inference. These checks detect mixed/stale local artifacts, not forged
+provenance. Source changes require fresh recognition; preserve old reports.
+
+The benchmark accepts the frozen split manifest directly:
+
+```bash
+HF_HOME="$PWD/.runtime/huggingface" HF_HUB_OFFLINE=1 \
+  .runtime/agent-venv/bin/python -B -m codes.agent.benchmark \
+  --model qwen3.5 --suite splits/val_ids.json --protocol grounded \
+  --constrain-json --guard-mode enforce \
+  --demonstrations configs/agent_demonstrations_v1.json \
+  --text-mode verified_asr --recognition-run reports/validation-asr-v1 \
+  --seconds 28 --output-dir reports/validation-agent-v1/qwen35-asr
+```
+
+Configure the Qwen compiler variables below first. Pair this with the identical
+command using `--text-mode gold`, removing `--recognition-run` and choosing a fresh
+output path. `--limit N` previews the first N frozen IDs but still validates the
+whole recognition artifact. Prebuilt-text benchmark timing excludes ASR;
+28 seconds is an agent cap, not proof of the full 30-second competition budget.
+`cached_asr` remains explicitly the historical unverified development cache;
+`verified_asr` never falls back to it.
+
+Train-only WER diagnostics run separately after recognition:
+
+```bash
+python3 -B -m codes.evaluation.recognition \
+  --recognition-run reports/validation-asr-v1 --ids-file splits/val_ids.json \
+  --output-dir reports/validation-asr-v1-diagnostics
+```
+
+This reads reference text only for reporting, after verification, and emits
+aggregate WER rather than reference/transcript content. It is not agent scoring.
+
+### Historical development runs
+
 The committed `configs/agent_benchmark_ids.json` freezes 30 training IDs and the
 dataset checksum. Six selection groups cover no-call, clarification, single/multi
 call, and shorter/longer history. Selection deliberately oversamples particular

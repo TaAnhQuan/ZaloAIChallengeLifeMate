@@ -36,14 +36,18 @@ Current next steps after ASR update `1810885` are in
 [the revised agent plan](plans/agent/POST_ASR_UPDATE_PLAN.md): frozen validation
 and predicted-call scoring, verified recognition inputs, then a complete sample
 deadline and offline release. The worker now uses the ASR library directly.
-The combined suite now runs 175 tests (174 pass, one optional demo test skipped).
+The combined suite now runs 193 tests (192 pass, one optional demo test skipped).
 ASR and agent retain separate Transformers environments; this update does not
 establish an accuracy gain or regenerate the existing public draft.
 
 The [training scorer and frozen partitions](codes/evaluation/README.md) are now
 implemented: 200 validation, 1,310 training-pool and 35 reserved development IDs,
 with no exact-audio overlap. The scorer is a documented local approximation,
-not an organizer score. Next is a verified updated-ASR baseline on those 200 IDs;
+not an organizer score. A fresh-ASR preparation script and verified benchmark
+adapter are available; see [commands](codes/agent/README.md#verified-validation-recognition).
+Fresh recognition is verified for all 200 cases / 651 clips; see
+[recognition results](plans/agent/VERIFIED_ASR_VALIDATION.md).
+Next is the paired gold/verified-ASR agent baseline on those 200 IDs;
 no validation agent predictions have been generated yet. See
 [checks and historical rescoring](plans/agent/SCORING_AND_VALIDATION.md).
 

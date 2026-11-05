@@ -10,7 +10,8 @@ plan; keep earlier reports as historical measurements.
   is `origin/ASR-module`, commit `1810885`.
 - [x] Back up the uncommitted agent work, fast-forward local `main` to `1810885`,
   restore all 38 original work files, and reconcile both README conflicts.
-  No agent work was discarded and no new commit or push was made.
+  No agent work was discarded. The restored implementation and frozen split
+  were subsequently committed as `b0f629a`; no push was made.
 - [x] Replace the worker's removed `codes.zaic_asr.history.make_predictor`
   import with `ASR`, `configure_determinism`, `warmup()` and `settings()` from
   the library. Disable in-memory caching for timing and cap each batch to
@@ -25,8 +26,8 @@ plan; keep earlier reports as historical measurements.
   `abacb5561fa1d275de0a09b566140bc071a2b133e974fe9952d996a63f54099b`.
 
 The pre-pull work is also retained in Git's named preservation stash and
-`/tmp/zaloai-pre-asr-pull-bqtrouo7/`. Keep the stash until the restored work is
-committed. These are recovery copies, not a published agent commit.
+`/tmp/zaloai-pre-asr-pull-bqtrouo7/`. Keep these recovery copies to reproduce old
+source hashes, including the pre-update public draft verifier.
 
 ## What the ASR update changes
 
@@ -72,8 +73,8 @@ if you explicitly agree with the other member. No ASR internals were changed her
 ## Step 1 — Freeze validation and implement predicted-call scoring
 
 **Implemented.** See `SCORING_AND_VALIDATION.md` for artifacts, verification and
-historical development scores. Step 2 is now next; its adapter/baseline remains
-unimplemented.
+historical development scores. Step 2's recognition preparation and adapter are
+implemented; paired validation agent predictions remain next.
 
 - [x] `codes/evaluation/splits.py`: freeze a seeded, stratified 200-case train
   validation set; preserve dataset hash, seed and selection method.
@@ -106,19 +107,20 @@ without labels is not supported.
 
 ## Step 2 — Build a verified recognition baseline on those IDs
 
-- [ ] Obtain the ASR member's generated exports **with their metadata**, or
+- [x] Obtain the ASR member's generated exports **with their metadata**, or
   regenerate the selected validation audio with the updated library.
-- [ ] Prefer the existing sample-oriented worker for the paired agent experiment:
+- [x] Prefer the existing sample-oriented worker for the paired agent experiment:
   one current request plus historical user WAVs, original turn indices, fixed
   clip order and `min(n_clips, 8)` batching, cache disabled. Global exporter
   batching is useful for data preparation but can produce slightly different
   fp16 text; do not silently mix policies.
-- [ ] Extend the benchmark with an explicit verified-recognition input adapter.
+- [x] Extend the benchmark with an explicit verified-recognition input adapter.
   Check complete/unique IDs, audio hashes, indices, revision, seed, versions,
   decoding and batch policy. Consume only recognized `text`, never `ref`.
-  Current `--text-mode cached_asr` still means the old diagnostic cache path;
-  the new adapter does not exist yet.
-- [ ] Report WER/disagreements on train only and keep raw recognition unchanged.
+  `--text-mode verified_asr --recognition-run PATH` uses the new checked handoff.
+  `cached_asr` still means the old diagnostic cache path. Whole-selection checks
+  apply even when `--limit` selects a preview. Frozen split files need no edits.
+- [x] Report WER/disagreements on train only and keep raw recognition unchanged.
   No ID-to-answer caches or transcript exports may be required by the release.
 - [ ] Run the fixed current agent on gold text and new recognized text on the
   same validation IDs. Include an empty-call baseline and both strict and
@@ -128,6 +130,11 @@ without labels is not supported.
 ASR member supplies a provenance-compatible handoff. Do not wait for a full
 1,545-case export before testing the agent, and do not silently fall back to
 `train_final.jsonl` when the verified artifact is missing.
+
+Completed recognition: **200 samples / 651 clips**, ready and verified. Current
+request WER **36.07%**, historical user WER **33.76%**; 99/200 current texts differ
+from the old unverified cache. See `VERIFIED_ASR_VALIDATION.md` for artifacts,
+checks and limitations. Paired gold/verified-ASR agent inference is next.
 
 **Gate:** a reproducible, labeled-by-mode validation baseline. The two-clip smoke
 completed here is not sufficient to claim corpus parity or recognition accuracy.

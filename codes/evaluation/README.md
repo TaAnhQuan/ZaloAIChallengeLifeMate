@@ -5,6 +5,11 @@ the standard library and never load models, create tool environments, replay
 predicted calls or read environment-state files. Existing `replay.py` is a
 separate explicit gold-runtime diagnostic and is not invoked by the scorer.
 
+`recognition.py` separately verifies a saved recognition handoff and measures
+train-only corpus WER for requests/history. It loads no models or environments.
+See `codes/agent/README.md` for the preparation and diagnostic commands. Reference
+normalization here is specific to ASR WER and is not the call-matching metric.
+
 ## Frozen partitions
 
 `splits/val_ids.json` freezes 200 validation IDs, `train_ids.json` holds the 1,310
@@ -55,6 +60,25 @@ Source retrieval and assumptions are recorded in
 `configs/lifemate_scoring_spec.json`. No network access is needed to score.
 
 ## Score saved train predictions
+
+For a completed `codes.agent.benchmark` run, extract the actual exported
+submissions, verify executed-call/trace agreement and score without creating any
+new tool environments:
+
+```bash
+python3 -B -m codes.evaluation.benchmark_report \
+  --run-dir reports/validation-agent-v1/qwen35-gold \
+  --ids-file splits/val_ids.json \
+  --output-dir reports/validation-agent-v1/gold-report
+```
+
+For `verified_asr`, use its corresponding run/output paths and add
+`--recognition-run reports/validation-asr-v1`. The report checks recognition
+provenance and joins per-sample ASR/controller time by ID. Gold-text timing remains
+agent-only. Both exclude startup/preparation/queueing/export. Reports include
+`predictions.jsonl`, `score/{summary.json,samples.jsonl}` and `report.json` with
+hashes and timing. Failed executed calls and trustworthy timeout snapshots are
+retained; missing snapshots, incomplete runs and scripted-backend traces fail.
 
 ```bash
 # Pure identity check of gold labels + previously verified hashes, not an agent run.

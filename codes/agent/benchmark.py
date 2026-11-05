@@ -102,7 +102,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prepare", action="store_true")
     parser.add_argument("--model", choices=("qwen3", "qwen3.5"))
-    parser.add_argument("--text-mode", choices=("gold", "cached_asr"), default="gold")
+    parser.add_argument("--text-mode", choices=("gold", "cached_asr", "verified_asr"), default="gold")
+    parser.add_argument("--recognition-run", type=Path)
     parser.add_argument("--protocol", choices=PROTOCOLS, default="grounded")
     parser.add_argument("--guard-mode", choices=GUARD_MODES, default="off")
     parser.add_argument("--constrain-json", action="store_true")
@@ -113,6 +114,10 @@ def main(argv=None):
     parser.add_argument("--seconds", type=float, default=120)
     parser.add_argument("--limit", type=int)
     args = parser.parse_args(argv)
+    if args.limit is not None and args.limit <= 0:
+        parser.error("--limit must be positive")
+    if not args.prepare and (args.text_mode == "verified_asr") != (args.recognition_run is not None):
+        parser.error("--recognition-run is required exclusively with --text-mode verified_asr")
     records_path = ROOT / "data/train/train.jsonl"
     records = read_jsonl(records_path)
     if args.prepare:
@@ -139,11 +144,19 @@ def main(argv=None):
     hashes = {r["id"]: r["expected_state_hash"] for r in read_jsonl(ROOT / "reports/gold-replay/samples.jsonl")
               if r["passed"]}
     indexed = {record["id"]: record for record in records}
+    if (not isinstance(suite.get("ids"), list) or not suite["ids"] or
+            any(not isinstance(sid, str) or sid not in indexed for sid in suite["ids"]) or
+            len(suite["ids"]) != len(set(suite["ids"]))):
+        parser.error("suite IDs must be unique and present in train")
     ids = suite["ids"][:args.limit] if args.limit else suite["ids"]
     if not ids or len(ids) != len(set(ids)):
         parser.error("empty or duplicate suite ids")
     catalog_path = ROOT / "data/train/train_tools_catalog.json"
     catalog = json.loads(catalog_path.read_text())
+    if "catalog_sha256" in suite and suite["catalog_sha256"] != sha(catalog_path):
+        parser.error("frozen suite catalog changed")
+    if suite.get("source_split", "train") != "train":
+        parser.error("benchmark accepts train selections only")
     demonstrations = None
     if args.demonstrations:
         if args.protocol != "grounded":
@@ -151,6 +164,12 @@ def main(argv=None):
         demonstrations = load_demonstrations(args.demonstrations, excluded_ids=suite["ids"],
             dataset_sha256=sha(records_path), catalog_sha256=sha(catalog_path))
     transcript_provenance = {}
+    verified_requests = {}
+    if args.text_mode == "verified_asr":
+        from .recognition import load_recognition
+        # Validate the whole frozen selection even when --limit previews a subset.
+        verified_requests, _, transcript_provenance = load_recognition(args.recognition_run,
+            data_root=ROOT / "data", split="train", ids_file=args.suite)
     if args.text_mode == "cached_asr":
         final_path, history_path = ROOT / "asr_output/train_final.jsonl", ROOT / "asr_output/train_history.jsonl"
         final = {r["id"]: r["text"] for r in read_jsonl(final_path)}
@@ -165,6 +184,8 @@ def main(argv=None):
             parser.error(f"missing verified expected hash for {sid}")
         if args.text_mode == "gold":
             requests[sid] = build_train_diagnostic_request(record, split="train", catalog=catalog)
+        elif args.text_mode == "verified_asr":
+            requests[sid] = verified_requests[sid]
         else:
             texts = {i: history[(sid, i)] for i, turn in enumerate(record["history"]) if turn["role"] == "user"}
             requests[sid] = build_request(record, request_text=final[sid], history_text=texts, catalog=catalog)
@@ -195,7 +216,7 @@ def main(argv=None):
                   "ids": ids,
                   "dataset_sha256": sha(records_path), "catalog_sha256": sha(catalog_path),
                   "transcripts": transcript_provenance, "sample_budget_seconds": args.seconds,
-                  "scope": suite["scope"], "metric": "strict diagnostics, not official fuzzy F1",
+                  "scope": suite.get("scope", "frozen train validation; local diagnostics"), "metric": "strict diagnostics, not official fuzzy F1",
                   "timing": "prebuilt text; excludes ASR and model load; controller/generation/tools included"}
     provenance["source_sha256"] = {name: sha(Path(__file__).parent / name)
                                     for name in ("backend.py", "benchmark.py", "runner.py", "inputs.py", "actions.py", "prompts.py", "constraints.py", "guards.py", "demonstrations.py")}

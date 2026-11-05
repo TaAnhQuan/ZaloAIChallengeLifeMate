@@ -2,12 +2,18 @@
 
 Plans are grouped by area. Save new plans as `plans/<area>/<TOPIC>.md` and link them here.
 
+- [`agent/EXPERIMENT_WORKFLOW.md`](agent/EXPERIMENT_WORKFLOW.md): compare fixed
+  baselines and commit implemented improvements with measured evidence.
+
 - **Current agent sequence:** [`agent/POST_ASR_UPDATE_PLAN.md`](agent/POST_ASR_UPDATE_PLAN.md)
   — integrated ASR update, compatibility checks, ownership, validation/scoring,
   complete timing budget and release decisions.
 - [`agent/SCORING_AND_VALIDATION.md`](agent/SCORING_AND_VALIDATION.md): implemented
   local approximate scorer, frozen 200-case validation, verification and scores
   from historical saved development predictions.
+- [`agent/VERIFIED_ASR_VALIDATION.md`](agent/VERIFIED_ASR_VALIDATION.md): verified
+  fresh recognition for 200 cases / 651 clips, WER, adapter checks and the next
+  paired agent baseline.
 - `PROJECT_LAYOUT.md`: the repository layout, who owns what, and what is still missing.
 - `PUBLIC_DRAFT_RESULTS.md`: complete 634-row public draft, checksum, actual-call
   verification, failures, timing and remaining accuracy/release gates.
