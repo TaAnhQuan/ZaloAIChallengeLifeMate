@@ -14,7 +14,7 @@ Written November 5, 2026. Follows the layout proposed in `TEAMMATE_MVP.md`
 | `configs/` | agent member (you) | development files present; release config planned | frozen 30-case development IDs and five training demonstrations; `mvp.json` pending |
 | `splits/` | agent member (you) | frozen | 1,310 training-pool, 200 validation and 35 reserved development IDs with manifest |
 | `Dockerfile` | agent teammate | planned | offline reproducible package |
-| `tests/` | all | 174 pass, 1 optional skip | ASR/library/export/demo/replay, agent pipeline, matcher/scorer and frozen splits |
+| `tests/` | all | 217 pass, 1 optional skip | ASR/library/export/demo/replay, agent pipeline, bounded IPC, sample timing, repeatability probes, matcher/scorer and frozen splits |
 | `plans/` | all | done | plans by area: `asr/`, `archive/`, plus `TEAMMATE_MVP.md` |
 | `notebooks/` | ASR | done | exploration notebook |
 | `requirements.txt`, `requirements/` | all | separate environments | upstream ASR/notebook/demo pins and separate agent benchmark pins; release locks pending |

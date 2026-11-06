@@ -51,7 +51,7 @@ class ExecutionResult:
 def run_sample(sample_id: str, request: AgentRequest, *, env_factory, backend,
                limits: Limits = Limits(), release: bool = True, clock=time.monotonic,
                protocol: str = "grounded", guard_mode: str = "off",
-               demonstrations=None) -> ExecutionResult:
+               demonstrations=None, absolute_deadline=None) -> ExecutionResult:
     """Call env_factory exactly once; export only that environment's actual state.
 
     env_factory is a zero-argument closure binding split/id/root. backend exposes
@@ -66,8 +66,10 @@ def run_sample(sample_id: str, request: AgentRequest, *, env_factory, backend,
         raise ValueError("release inference requires a production backend")
     if not isinstance(sample_id, str) or not sample_id:
         raise ValueError("sample_id must be nonempty text")
+    if absolute_deadline is not None and (type(absolute_deadline) not in (int, float) or not math.isfinite(absolute_deadline)):
+        raise ValueError("absolute_deadline must be finite")
     started = clock()
-    deadline = started + limits.seconds
+    deadline = min(started + limits.seconds, absolute_deadline) if absolute_deadline is not None else started + limits.seconds
     trace, attempts, calls = [], 0, 0
     env, error, submission = None, None, None
     reason = "attempt_limit"
@@ -134,6 +136,9 @@ def run_sample(sample_id: str, request: AgentRequest, *, env_factory, backend,
                 reason = "clarification" if result.get("ok") is True else "clarification_rejected"
                 break
             messages.append(tool_message(action.name, result, protocol))
+    except TimeoutError as exc:
+        reason = "deadline"
+        error = {"type": type(exc).__name__, "message": str(exc)}
     except Exception as exc:
         reason = "execution_error"
         error = {"type": type(exc).__name__, "message": str(exc)}
@@ -146,7 +151,7 @@ def run_sample(sample_id: str, request: AgentRequest, *, env_factory, backend,
             reason = "snapshot_error"
             error = {"type": type(exc).__name__, "message": str(exc)}
     elapsed = clock() - started
-    if elapsed >= limits.seconds and reason in ("finish", "clarification"):
+    if clock() >= deadline and reason in ("finish", "clarification"):
         reason = "deadline"
     return ExecutionResult(submission, "completed" if reason in ("finish", "clarification") else "failed",
                            reason, elapsed, attempts, trace, asdict(limits), production, error)

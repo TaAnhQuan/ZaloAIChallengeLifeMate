@@ -1,0 +1,256 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-06",
+  "status": "experimental_not_promoted",
+  "quality_improvement_claim": false,
+  "decision": "Bounded worker waits are verified; the live score regressed and cross-process model variation needs investigation before promotion.",
+  "configuration": {
+    "ids": [
+      "train_0043",
+      "train_0063",
+      "train_0103",
+      "train_0152",
+      "train_0244",
+      "train_0251",
+      "train_0310",
+      "train_0325",
+      "train_0422",
+      "train_0562",
+      "train_0606",
+      "train_0715",
+      "train_0745",
+      "train_0778",
+      "train_0808",
+      "train_0857",
+      "train_0936",
+      "train_1214",
+      "train_1259",
+      "train_1313",
+      "train_1335",
+      "train_1338",
+      "train_1374",
+      "train_1436",
+      "train_1567",
+      "train_1621",
+      "train_1638",
+      "train_1665",
+      "train_1706",
+      "train_1736"
+    ],
+    "dataset_sha256": "24c42c79fbe8db932fe9817d041c0d0ca422ac8177b413cc1be0cda1fd8941a8",
+    "catalog_sha256": "a994984bb580d7e0d60166641858901d428549682ba3614dbf9269037a33cce0",
+    "suite_sha256": "8eabfbf849a5c2c38e18196234d7cfef24361eb1ae8199c275a4997d9a82b2a6",
+    "budget": {
+      "seconds": 30,
+      "reserve_seconds": 2,
+      "asr_seconds": 8
+    },
+    "limits": {
+      "max_calls": 8,
+      "max_attempts": 12,
+      "max_new_tokens": 256,
+      "seconds": 28
+    },
+    "guard_mode": "enforce",
+    "demonstrations_sha256": "c78e5dc455c40961bd872a70a49f9e25ff300cdd10ef81d9c1166d429ab9c7ae",
+    "source_sha256": {
+      "__init__.py": "33eb677182907022af6d616b144ea778252531119464e56d12cdae7088fc0b73",
+      "actions.py": "dbb82e792ee0827e53f8561e9ec3e78d257049c42467b43be539158974620fc5",
+      "asr_worker.py": "a505f1515ab07cb9a572452b9e9ebd83c36ed24ede2318257c030eda271c7f52",
+      "audio_inputs.py": "71423d02e6e37ab4b5bfc8903ab345c8b84a0e17609c8aaa8de660fbb5e58aa7",
+      "audit_guards.py": "aa1cdc6eb7a2252873fa4b7122140faa3e29bfff83a98449f84dbd4d11965b9a",
+      "backend.py": "f2f7e2490a5c9d93e5271a1bd96f223337ee742e9aa05447e70daa70d5361707",
+      "benchmark.py": "3b966a43a47a058b25e0beac05180493136738f6b4704a57cb4027259f5f0369",
+      "constraints.py": "c04b5f377ff4f8088448dc3b30d24f380f85d4690bba674accd5e44f666a2a26",
+      "demonstrations.py": "b7e2658946ab52a14f241aea6f311d29f179fd0d083e3958555d85dfd125f52c",
+      "guards.py": "75a6bec60a106444f676ff3dd26c133a91ceef1285e2dafd8b42751e480aa6fd",
+      "infer.py": "ab23a704cede8e694b079d258ef39192dc6fd7a0b27c1a763fd33f5ae808e9b9",
+      "inputs.py": "7bdbbb5dbf8551f36feb6b65fed158d0ec953f8e108755e981e13028082ac948",
+      "model_service.py": "f76449b433be9daf7c6a98211b8b4b378117f09521c6d3a318bd891f15cdbf9f",
+      "predict.py": "62ffe65b29b6799230a7efd13e9ceee7d0469954f4c16f6a8d0e0cb2a84f58f8",
+      "prepare_asr.py": "e07450ad83f9697172425405b94c00a824ed227b0eda12cfd8142d61b5a4a9a0",
+      "process_rpc.py": "0689b8526054af4ce34e09c01320e15023d60c69c9ff75ab1c03241b6b6e20fb",
+      "prompts.py": "9051d6a778cda2d162ce08c73bdb38038d32caad3011fb561ea8d31c7c9757dc",
+      "recognition.py": "b7050ba7c107bc75645e3c3c956a8a8f41f6fd3bf2f82a687548ed5cd6b2a16f",
+      "runner.py": "9d35bafec8adc76a61a70b4d3f23f694ec35cbbe6d9bc3423f1d345a06631035",
+      "runtime.py": "4cdd1a396bb661b4632fce7fd13c447b24aa408696ab1692641519cc59a74069",
+      "sample_runtime.py": "c5732d76d2fbe73b20a68ac8ff06e9df2d918a8ccc2818a10c4c2f44b00442bd",
+      "submission.py": "694c185dbb47d66ba0545e71a6505a477d4c2e9f02a870c1d0dbaef6699ea8de"
+    },
+    "asr_library_sha256": {
+      "__init__.py": "af377b39a84a77d873335a09f970b1a1e4dc9784467def1d18f77741bc48b5e4",
+      "__main__.py": "c8ed361fe4b02dbec26ceea3103fe263f601f4e1752c486658aab3831d6c886d",
+      "audio.py": "a92a4f81155a62d026a7329ef36f1d39755da6ea15883d06294f4a63c68a4f19",
+      "config.py": "0b9d9855b850004d02cfc6589b2d67951c6c451b72b060058453246dec4fdc3b",
+      "fingerprint.py": "c7c843f25aa99a5db96559887fea556f92a0ddecb28415195760a9c9858fc118",
+      "model.py": "970631b24685900cb63f5cd142e2373b1b744bb8c5d273cd22bd4c94d428d482",
+      "runtime.py": "5a81801f0e90743c6d70bbb4d5c7da31e46c8954aefb970a834dcee9197a6c8c"
+    }
+  },
+  "development": {
+    "metric": "lifemate-local-approx-v1",
+    "local_approximation": true,
+    "changed_recognition_ids": [],
+    "limitation": "observed local hardware timings, not official A30 scores; synchronous organizer/filesystem work can overrun",
+    "before": {
+      "n_samples": 30,
+      "local_score_100": 12.666666666666668,
+      "observed_timing_gated_score_100": 12.666666666666668,
+      "strict_success_count": 3,
+      "strict_success_within_30s": 3,
+      "within_30s": 30,
+      "median_seconds": 11.373000000000001,
+      "p95_seconds": 24.737,
+      "max_seconds": 26.116,
+      "artifacts": {
+        "manifest.json": "9d1a04d34a3bafdf2889df6a30453639969813a72ac352031910b8696944b147",
+        "checkpoint.jsonl": "e83af9ed37b4bbeb9f27fceee9f5c663eeade87311e8cdccec3255f8012f0873",
+        "predictions.jsonl": "49eb2be057756b3282a68a117bcd1484e9da97f29bcae0ae807b3500088403c9",
+        "traces.jsonl": "dde0f9de183bfcb7c2efd1510b8dca4f054138b79552ede0da791290089c4211",
+        "preview.jsonl": "00cbfaf24fcc9ecad9bf22839c9345fc43c69c4876c1ab772bc19c416bd055fd"
+      }
+    },
+    "after": {
+      "n_samples": 30,
+      "local_score_100": 10.0,
+      "observed_timing_gated_score_100": 10.0,
+      "strict_success_count": 3,
+      "strict_success_within_30s": 3,
+      "within_30s": 30,
+      "median_seconds": 11.5135,
+      "p95_seconds": 22.692,
+      "max_seconds": 27.378,
+      "artifacts": {
+        "manifest.json": "87ed4a3fed5fdc655d9dad928ce07edf8d47ace071eed04477179279d8adbe1f",
+        "checkpoint.jsonl": "2dbb1fe5a08ebfe2d79988bbe8b73b314d79879ec74a64cef5f4e9818d977d6a",
+        "predictions.jsonl": "e525f48717c569884af0fed8e9bb14f7d5aa5093fa60577ae01bf4f1029b66e1",
+        "traces.jsonl": "87238308af0a6a82d054fdc8b412673ad517219b6bce013e5049bec17df21f50",
+        "preview.jsonl": "d11efdad10cd0132967449613691d607d1a1f660f104748c2e1ca072483d330b"
+      }
+    },
+    "delta_after_minus_before": {
+      "local_score_100": -2.666666666666668,
+      "observed_timing_gated_score_100": -2.666666666666668,
+      "strict_success_count": 0,
+      "strict_success_within_30s": 0,
+      "within_30s": 0,
+      "median_seconds": 0.1404999999999994,
+      "p95_seconds": -2.044999999999998,
+      "max_seconds": 1.2620000000000005
+    }
+  },
+  "synthetic_fault": {
+    "n_repeats": 3,
+    "budget_seconds": 0.15,
+    "model_stall_seconds": 0.35,
+    "direct_mean_seconds": 0.3505839030064332,
+    "isolated_mean_seconds": 0.15067098066598797,
+    "wait_reduction_percent": 57.02284692083448,
+    "same_actual_snapshot_all_runs": true,
+    "late_actions_discarded_all_runs": true,
+    "limitation": "Synthetic containment metric, not model accuracy or routine inference speed."
+  },
+  "repeat_probe": {
+    "cases": {
+      "train_1313": {
+        "n_runs": 6,
+        "unique_outputs": 2,
+        "within_boot_unique_outputs": {
+          "0": 1,
+          "1": 1
+        }
+      },
+      "train_1621": {
+        "n_runs": 6,
+        "unique_outputs": 2,
+        "within_boot_unique_outputs": {
+          "0": 1,
+          "1": 1
+        }
+      }
+    },
+    "semantic_unique_actions": {
+      "train_1313": 2,
+      "train_1621": 2
+    },
+    "n_worker_boots": 2,
+    "repeats_per_case_per_boot": 3,
+    "tool_environments_created": 0,
+    "conclusion": "Identical message hashes and stable output within each boot; semantic output differs across boots. Root cause not established."
+  },
+  "artifacts": {
+    "reports/deadline-development-v1/comparison/comparison.json": "4486c3c55b5335643a9be7c5760cf7b607ccfd77b62cdf64be41e3d5b895ccbb",
+    "reports/deadline-fault-injection-v1/results.json": "c3053a3a5f0c7c0d022c5480ae2ca0efada3f322adea3b169a08535534fc0487",
+    "reports/deadline-repeat-probe-v1/summary.json": "276c2d3076dc32b6fafa1e81f2748dd78fec5d1a567fde357ca91c96d8321750",
+    "reports/deadline-repeat-probe-v1/samples.jsonl": "2b9984b20962ed38dbbe8733cd4d28be2c9b2b9531494a1f6a660a5f91ef7fd4",
+    "reports/deadline-development-v1/comparison/before/summary.json": "a517c79db13909bcf9ac6b062f9065022ea8bca82658e8029bb4132e353856d7",
+    "reports/deadline-development-v1/comparison/before/samples.jsonl": "1ee9743f118ad786d100b07fa7faafa8191a52a5169794fb6097e5262c9d4217",
+    "reports/deadline-development-v1/comparison/after/summary.json": "4ae03d3c06b6b2fabcd22a25346bc0b341e35e18c1dcbb583ae581da62469f92",
+    "reports/deadline-development-v1/comparison/after/samples.jsonl": "a1d10b747a51f069f3dd4983564687b77fb57657e33dd1bbffbd4bbe4dad242e"
+  },
+  "release_gates": [
+    "Investigate model/kernel/quantization repeatability; do not attribute the score change solely to deadline allocation.",
+    "Run frozen validation after a stable configuration is selected.",
+    "Organizer calls, snapshots, filesystem IO and CPU serialization remain synchronous and can overrun.",
+    "Validate the actual Docker/harness invocation and target A30; no new public rerun or upload."
+  ],
+  "model_provenance": {
+    "asr": {
+      "role": "asr",
+      "model_id": "vinai/PhoWhisper-small",
+      "revision": "a86b604c346caf7148c37512eafe783a16420adb",
+      "settings": {
+        "model": "vinai/PhoWhisper-small",
+        "local_model": false,
+        "revision": "a86b604c346caf7148c37512eafe783a16420adb",
+        "language": "vi",
+        "decoding": {
+          "task": "transcribe",
+          "do_sample": false,
+          "num_beams": 1,
+          "language": "vi"
+        },
+        "device": "cuda:0",
+        "offline": true,
+        "determinism_seed": 0,
+        "versions": {
+          "torch": "2.7.1+cu128",
+          "transformers": "4.57.1",
+          "numpy": "2.5.4",
+          "scipy": "1.18.1"
+        }
+      },
+      "cache_reuse": false,
+      "batch_size": 8,
+      "batch_policy": "min(sample_clips, configured_batch_size)"
+    },
+    "agent": {
+      "role": "llm",
+      "model_id": "Qwen/Qwen3.5-4B",
+      "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+      "transformers": "5.22.1",
+      "torch": "2.7.1+cu128",
+      "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU",
+      "quantization": "NF4 double-quant",
+      "compute_dtype": "bfloat16",
+      "seed": 0,
+      "do_sample": false,
+      "sdpa_backend": "FLASH_ATTENTION only",
+      "disable_compile": true,
+      "enable_thinking": false,
+      "context_limit": 16384,
+      "constrain_json": true,
+      "model_eos_token_id": 248044,
+      "tokenizer_eos_token_id": 248046,
+      "lm_format_enforcer": "0.11.3",
+      "load_seconds": 153.17085084604332,
+      "bitsandbytes": "0.50.2",
+      "accelerate": "1.15.0",
+      "huggingface_hub": "2.4.0",
+      "tokenizers": "0.23.3",
+      "stored_tensor_elements_after_quantization": 2421206016,
+      "unexpected_weight_keys": 0,
+      "missing_weight_keys": 0
+    }
+  }
+}

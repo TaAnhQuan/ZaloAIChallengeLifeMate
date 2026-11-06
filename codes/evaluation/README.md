@@ -61,6 +61,32 @@ Source retrieval and assumptions are recorded in
 
 ## Score saved train predictions
 
+`deadline_comparison.py` compares completed `codes.agent.predict` development
+runs with identical source/model/input settings and different budget allocation.
+It detects changed recognition, scores actual calls and reports full-sample
+timing separately from quality. The observed-30s gate is a local diagnostic,
+not an organizer score. Commands and the unpromoted first result are in
+`plans/agent/SAMPLE_DEADLINE_RUNTIME.md` and `codes/agent/README.md`.
+
+To investigate first-decision variation on reserved development cases without
+creating or replaying any ToolEnv sessions:
+
+```bash
+PYTHONHASHSEED=0 .runtime/agent-venv/bin/python -u -B -m codes.evaluation.repeat_probe \
+  --source-run reports/deadline-development-v1/legacy \
+  --asr-python .runtime/asr-venv/bin/python --ids train_1313 train_1621 \
+  --boots 2 --repeats 3 --output-dir reports/deadline-repeat-probe-v1
+```
+
+Configure the existing Qwen offline/GPU compiler environment first. The probe
+uses saved recognized text with current WAV hashes and the fixed demonstrations;
+it accepts only reserved development IDs. ASR and LLM stay resident to approximate
+the inference setup. It repeats initial messages only, never executes generated
+actions and produces no task score or submission. Summary counts are raw-output
+counts; inspect canonical actions before interpreting a difference as semantic.
+The first probe did confirm semantic argument differences across boots. Never
+use this diagnostic's saved text/output as release prediction caches.
+
 For a completed `codes.agent.benchmark` run, extract the actual exported
 submissions, verify executed-call/trace agreement and score without creating any
 new tool environments:

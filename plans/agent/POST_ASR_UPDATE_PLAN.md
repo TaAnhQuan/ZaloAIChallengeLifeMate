@@ -143,6 +143,14 @@ approximate score, not an organizer score or evidence of a design improvement.
 
 ## Step 3 — Enforce a complete sample budget and preserve snapshots
 
+November 6 implementation: `SAMPLE_DEADLINE_RUNTIME.md` describes a new
+experimental warm-worker path and bounded response waits. Synthetic containment
+improved with identical actual snapshots, but the live 30-case development score
+regressed from 12.67 to 10.00. No allocation cutoff fired. A repeated-prompt probe
+confirmed semantic output differences across worker restarts with identical
+messages. **Do not promote the candidate or claim a quality gain.** Backend
+repeatability is the next agent investigation before broader validation.
+
 The new validation baseline has **10/200 fresh-ASR samples over 30s** on the
 ASR-plus-agent processing measure (p95 30.133s, max 31.849s), with 12 agent
 deadlines and one call limit. Use it as the fixed reference for this phase.
@@ -152,20 +160,23 @@ Public draft v1 has 63 agent deadlines, 3 call-limit cases and **20 samples over
 0.85s/2.59s; agent median was 10.35s. The remaining latency issue is largely in
 agent execution, and a faster cache or extra ASR threads does not fix it.
 
-- [ ] Start one wall clock before per-sample audio preparation. Subtract ASR,
+- [x] Start one wall clock before per-sample audio preparation. Subtract ASR,
   preparation and export reserve from the remaining agent budget.
 - [ ] Measure conservative agent caps (for example 24s/26s) on the frozen
   validation set, reporting task score and complete latency together. These
   values are experiments, not established safe defaults.
-- [ ] Design cancellation with `ToolEnv` owned by the coordinator and only
+- [x] Design cancellation with `ToolEnv` owned by the coordinator and only
   sanitized messages sent to the model worker. A timed-out/killed model worker
   must not destroy the only copy of executed calls/state. Snapshot the one
   existing session and retain failures without reset or replay.
-- [ ] Confirm official harness initialization/startup handling before replacing
+  Implemented as bounded response waits with stale-response quarantine; workers
+  may finish late GPU work. Blocking organizer calls/IO remain synchronous.
+- [x] Confirm official harness initialization/startup handling before replacing
   the staged offline batch runner with a per-request service.
-- [ ] If needed, keep two persistent processes/environments with ASR and LLM
+- [x] If needed, keep two persistent processes/environments with ASR and LLM
   models preloaded. Measure concurrent residency first; separate measured peaks
   do not prove simultaneous fit. ASR cannot cancel an in-flight batch.
+  Both models stayed resident for the two complete 30-case development runs.
 
 **Decision:** keep Transformers 4.57.1 and 5.22.1 isolated initially. Do not
 install the combined ASR/demo `requirements.txt` into the agent environment or

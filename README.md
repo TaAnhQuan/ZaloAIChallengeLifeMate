@@ -36,7 +36,7 @@ Current next steps after ASR update `1810885` are in
 [the revised agent plan](plans/agent/POST_ASR_UPDATE_PLAN.md): frozen validation
 and predicted-call scoring, verified recognition inputs, then a complete sample
 deadline and offline release. The worker now uses the ASR library directly.
-The combined suite now runs 193 tests (192 pass, one optional demo test skipped).
+The combined suite now runs 218 tests (217 pass, one optional demo test skipped).
 ASR and agent retain separate Transformers environments; this update does not
 establish an accuracy gain or regenerate the existing public draft.
 
@@ -50,7 +50,12 @@ Fresh recognition is verified for all 200 cases / 651 clips; see
 The [paired 200-case baseline](plans/agent/PAIRED_VALIDATION_BASELINE.md) is now
 complete: local scores **35.96/100 gold** and **15.87/100 fresh ASR**, with strict
 success **49/200** and **24/200**. These establish a baseline, not a design gain.
-Next is the complete sample budget: ten ASR-plus-agent cases exceed 30 seconds.
+An [experimental warm-worker sample runtime](plans/agent/SAMPLE_DEADLINE_RUNTIME.md)
+now accounts for the full sample and bounds model waits while preserving actual
+tool state. It remains unpromoted: the development score regressed, and a probe
+confirmed semantic output variation across worker restarts despite identical
+messages. Stabilizing the backend is next before selecting a release budget or
+claiming an accuracy improvement. Existing public artifacts are unchanged.
 
 ## Setup and tests
 
