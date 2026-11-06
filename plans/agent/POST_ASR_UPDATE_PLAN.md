@@ -149,7 +149,10 @@ improved with identical actual snapshots, but the live 30-case development score
 regressed from 12.67 to 10.00. No allocation cutoff fired. A repeated-prompt probe
 confirmed semantic output differences across worker restarts with identical
 messages. **Do not promote the candidate or claim a quality gain.** Backend
-repeatability is the next agent investigation before broader validation.
+repeatability was investigated in `BACKEND_REPEATABILITY.md`: loaded weights and
+tokens matched; an opt-in fixed FLA profile removed logit/action variation on
+the two-prompt, two-boot probe. Next check all 30 development cases, then the
+200-case validation and target A30. This is not an accuracy promotion.
 
 The new validation baseline has **10/200 fresh-ASR samples over 30s** on the
 ASR-plus-agent processing measure (p95 30.133s, max 31.849s), with 12 agent

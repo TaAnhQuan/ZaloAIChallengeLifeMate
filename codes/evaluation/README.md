@@ -141,3 +141,27 @@ sessions are created. Gold self-check output is explicitly labeled and never
 presented as agent accuracy.
 
 See `plans/agent/SCORING_AND_VALIDATION.md` for verification and measured results.
+
+## Audited backend repeatability
+
+Add `--audit` to the development-only `repeat_probe` command to fingerprint
+rendered prompts, token IDs, loaded quantized state, prefill logits and actual
+FLA/Triton choices. It creates no ToolEnv or submission predictions. Use the
+GPU/compiler environment in the agent README. Audited startup allows 600s;
+detailed hashing adds overhead to diagnostic timings.
+
+```bash
+python3 -B -m codes.evaluation.backend_audit_report \
+  --run-dir reports/backend-audit-v1 \
+  --output reports/backend-audit-v1/analysis.json
+
+# Capture first-boot settings without comparing task quality.
+python3 -B -m codes.evaluation.capture_kernel_profile \
+  --run-dir reports/backend-audit-v1 --output /tmp/lifemate-kernel-profile.json
+```
+
+Repeat the audited probe into a fresh directory with
+`--kernel-profile configs/kernel_profiles/qwen35-rtx5060-v1.json`, then analyze
+that run. Profiles validate hardware, loaded weights and runtime settings; the
+laptop profile must not be reused on the A30. See
+`plans/agent/BACKEND_REPEATABILITY.md` for evidence and remaining gates.

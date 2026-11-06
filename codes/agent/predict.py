@@ -47,6 +47,7 @@ def main(argv=None):
     parser.add_argument("--asr-device", choices=("cuda:0", "cpu"), default="cuda:0")
     parser.add_argument("--asr-batch-size", type=int, default=8)
     parser.add_argument("--model", choices=("qwen3", "qwen3.5"), default="qwen3.5")
+    parser.add_argument("--kernel-profile", type=Path)
     parser.add_argument("--guard-mode", choices=GUARD_MODES, default="enforce")
     parser.add_argument("--demonstrations", type=Path)
     parser.add_argument("--ids-file", type=Path)
@@ -93,6 +94,7 @@ def main(argv=None):
         "catalog_sha256": sha(catalog_path), "suite_sha256": sha(args.ids_file) if suite else None,
         "budget_mode": args.budget_mode, "budget": asdict(budget), "limits": asdict(limits),
         "guard_mode": args.guard_mode, "demonstrations_sha256": sha(args.demonstrations) if demos else None,
+        "kernel_profile_sha256": sha(args.kernel_profile) if args.kernel_profile else None,
         "source_sha256": {p.name: sha(p) for p in sorted(Path(__file__).parent.glob("*.py"))},
         "asr_library_sha256": {p.name: sha(p) for p in sorted((ROOT / "codes/zaic_asr").glob("*.py"))},
         "timing": "models preloaded; each clock starts before environment/WAV preparation; output time is integer ms"}
@@ -105,8 +107,11 @@ def main(argv=None):
             log_path=output / "asr.log", cwd=ROOT)
         clients.append(asr)
         print("ASR ready; loading LLM with both models resident", flush=True)
-        llm = ProcessClient(sys.executable, ["-m", "codes.agent.model_service", "--role", "llm", "--model", args.model],
-            log_path=output / "llm.log", cwd=ROOT)
+        llm_args = ["-m", "codes.agent.model_service", "--role", "llm", "--model", args.model]
+        if args.kernel_profile:
+            llm_args.extend(["--kernel-profile", str(args.kernel_profile.resolve())])
+        llm = ProcessClient(sys.executable, llm_args,
+            log_path=output / "llm.log", cwd=ROOT, startup_seconds=600 if args.kernel_profile else 300)
         clients.append(llm)
         backend = ProcessBackend(llm)
         manifest.update(asr=asr.provenance, agent=llm.provenance, startup_seconds=time.monotonic() - started)

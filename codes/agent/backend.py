@@ -17,7 +17,7 @@ class TransformersBackend:
     is_production = True
 
     def __init__(self, model: str, *, offline: bool = True, context_limit: int = 16384,
-                 constrain_json: bool = False):
+                 constrain_json: bool = False, audit: bool = False, kernel_profile=None):
         if model not in MODELS:
             raise ValueError("unsupported benchmark model")
         if not 256 < context_limit <= 16384:
@@ -41,6 +41,8 @@ class TransformersBackend:
         self.model_id, self.revision = MODELS[model]
         self.context_limit = context_limit
         self.generations = []
+        self.audit = audit
+        self.kernel_profile = None
         started = time.monotonic()
         self.tokenizer = AutoTokenizer.from_pretrained(self.model_id, revision=self.revision,
                                                        local_files_only=offline)
@@ -83,6 +85,20 @@ class TransformersBackend:
                            "stored_tensor_elements_after_quantization": sum(p.numel() for p in self.model.parameters()),
                            "unexpected_weight_keys": len(loading_info.get("unexpected_keys", [])),
                            "missing_weight_keys": len(loading_info.get("missing_keys", []))}
+        if audit or kernel_profile is not None:
+            from .backend_audit import digest_json, runtime_flags, state_digest
+            print("Auditing loaded state, including NF4 quantization metadata", flush=True)
+            self.provenance["audit"] = {"runtime": runtime_flags(torch),
+                "model_config_sha256": digest_json(self.model.config.to_dict()),
+                "generation_config_sha256": digest_json(self.model.generation_config.to_dict()),
+                "state": state_digest(self.model.state_dict(), torch)}
+        if kernel_profile is not None:
+            from .kernel_profile import apply
+            self.kernel_profile = apply(kernel_profile, self.provenance)
+            self.provenance["kernel_profile"] = self.kernel_profile
+            if not audit:
+                # Hash weights once at startup; per-tensor diagnostics stay opt-in.
+                self.provenance["audit"]["state"].pop("tensors")
 
     def generate(self, messages, *, max_new_tokens: int, deadline: float) -> str:
         from transformers import StoppingCriteria, StoppingCriteriaList
@@ -99,6 +115,12 @@ class TransformersBackend:
         prompt = self.tokenizer.apply_chat_template(messages, tokenize=False,
                                                     add_generation_prompt=True, enable_thinking=False)
         encoded = self.tokenizer(prompt, return_tensors="pt", add_special_tokens=False)
+        audit_record = {}
+        if self.audit:
+            import hashlib
+            from .backend_audit import kernel_state, state_digest, tensor_digest
+            audit_record = {"prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
+                            "inputs": state_digest(encoded, torch), "kernels_before": kernel_state()}
         input_tokens = encoded["input_ids"].shape[-1]
         if input_tokens + max_new_tokens > self.context_limit:
             raise ValueError(f"context overflow: {input_tokens}+{max_new_tokens}>{self.context_limit}")
@@ -109,19 +131,36 @@ class TransformersBackend:
         # Force a memory-efficient kernel rather than silently entering the
         # quadratic-memory math path on this 8 GB GPU. Unsupported devices fail
         # explicitly; all models in a comparison must use the same policy.
-        with torch.inference_mode(), sdpa_kernel(SDPBackend.FLASH_ATTENTION):
-            generated = self.model.generate(
-                **encoded, do_sample=False, num_beams=1, max_new_tokens=max_new_tokens,
-                use_cache=True, disable_compile=True, pad_token_id=self.tokenizer.eos_token_id,
-                stopping_criteria=StoppingCriteriaList([Deadline()]),
-                **generation_options,
-            )
+        hook = None
+        if self.audit:
+            def first_forward(module, args, result):
+                if "prefill" not in audit_record:
+                    audit_record["prefill"] = {"last_logits": tensor_digest(result.logits[:, -1, :], torch),
+                                               "kernels": kernel_state()}
+            hook = self.model.register_forward_hook(first_forward)
+        try:
+            with torch.inference_mode(), sdpa_kernel(SDPBackend.FLASH_ATTENTION):
+                generated = self.model.generate(
+                    **encoded, do_sample=False, num_beams=1, max_new_tokens=max_new_tokens,
+                    use_cache=True, disable_compile=True, pad_token_id=self.tokenizer.eos_token_id,
+                    stopping_criteria=StoppingCriteriaList([Deadline()]),
+                    **generation_options,
+                )
+        finally:
+            if hook is not None:
+                hook.remove()
         torch.cuda.synchronize()
+        if self.kernel_profile is not None:
+            from .kernel_profile import check_coverage
+            check_coverage(self.kernel_profile["kernels"])
         tokens = generated[0, input_tokens:]
         output = self.tokenizer.decode(tokens, skip_special_tokens=True)
         record = {"input_tokens": input_tokens, "output_tokens": len(tokens),
                   "seconds": time.monotonic() - started,
                   "deadline_reached": time.monotonic() >= deadline}
+        if self.audit:
+            record["audit"] = {**audit_record, "output_ids": tensor_digest(tokens, torch),
+                               "kernels_after": kernel_state()}
         self.generations.append(record)
         if len(tokens) >= max_new_tokens:
             record["truncated_output"] = output

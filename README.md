@@ -36,7 +36,8 @@ Current next steps after ASR update `1810885` are in
 [the revised agent plan](plans/agent/POST_ASR_UPDATE_PLAN.md): frozen validation
 and predicted-call scoring, verified recognition inputs, then a complete sample
 deadline and offline release. The worker now uses the ASR library directly.
-The combined suite now runs 218 tests (217 pass, one optional demo test skipped).
+The combined suite now runs 231 tests in the agent environment (230 pass, one
+optional demo test skipped). Tensor fingerprint tests also skip without PyTorch.
 ASR and agent retain separate Transformers environments; this update does not
 establish an accuracy gain or regenerate the existing public draft.
 
@@ -54,13 +55,17 @@ An [experimental warm-worker sample runtime](plans/agent/SAMPLE_DEADLINE_RUNTIME
 now accounts for the full sample and bounds model waits while preserving actual
 tool state. It remains unpromoted: the development score regressed, and a probe
 confirmed semantic output variation across worker restarts despite identical
-messages. Stabilizing the backend is next before selecting a release budget or
-claiming an accuracy improvement. Existing public artifacts are unchanged.
+messages. An [audited fixed-kernel profile](plans/agent/BACKEND_REPEATABILITY.md)
+now produces identical logits/actions across two fresh workers on both probe
+prompts (12 generations). It is opt-in and laptop-specific; broader integration,
+validation and A30 verification precede release. No accuracy gain is claimed.
+Existing public artifacts are unchanged.
 
 ## Setup and tests
 
 Gold replay, history coverage checks, audit-only mode, and unit tests use only
-Python's standard library. Model inference needs the ASR dependencies:
+Python's standard library, apart from optional tensor fingerprint tests requiring
+PyTorch. Model inference needs the ASR dependencies:
 
 ```bash
 python3 -m venv .venv

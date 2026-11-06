@@ -126,3 +126,8 @@ repeated-run baseline before selecting a deadline configuration or claiming an
 accuracy gain. Then evaluate the chosen configuration on all 200 frozen cases
 and target hardware. Prompt/clarification improvements follow that reliable
 measurement foundation. Keep ASR model improvement with the other team member.
+
+Follow-up: [backend audit and fixed-profile intervention](BACKEND_REPEATABILITY.md)
+verified identical loaded weights/inputs and removed the observed logit/action
+variation on a focused two-boot probe. The historical results above remain
+unchanged; broader integration and target-hardware validation are still required.

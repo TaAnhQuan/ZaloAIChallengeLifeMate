@@ -316,3 +316,14 @@ calls public determinism/warmup/settings APIs, disables memory caching for
 measurements, and uses `min(n_clips, batch_size)` for each sample. It no longer
 imports the moved history exporter. New manifests include ASR library settings
 and source hashes. Keep the ASR and agent dependency environments separate.
+
+### Experimental fixed inference kernels
+
+`predict.py`, `model_service.py` and the development `repeat_probe.py` accept
+`--kernel-profile configs/kernel_profiles/qwen35-rtx5060-v1.json`. This opt-in
+profile pins existing FLA candidates, preserving hooks and geometry checks,
+and rejects incompatible hardware/weights/runtime versions. New unprofiled
+autotuning fails the generated action. Default inference remains autotuned.
+The RTX 5060 profile is experimental and cannot be used on an A30. See
+`plans/agent/BACKEND_REPEATABILITY.md`; verification on two prompts does not
+establish task accuracy or general determinism.

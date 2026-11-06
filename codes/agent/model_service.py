@@ -34,6 +34,8 @@ def main(argv=None):
     parser.add_argument("--model", choices=("qwen3", "qwen3.5"), default="qwen3.5")
     parser.add_argument("--device", choices=("cpu", "cuda:0"), default="cuda:0")
     parser.add_argument("--batch-size", type=int, default=8)
+    parser.add_argument("--audit", action="store_true")
+    parser.add_argument("--kernel-profile")
     args = parser.parse_args(argv)
     sock = PipeChannel(args.read_fd, args.write_fd)
     try:
@@ -42,7 +44,8 @@ def main(argv=None):
         np.random.seed(0)
         if args.role == "llm":
             from .backend import TransformersBackend
-            backend = TransformersBackend(args.model, constrain_json=True)
+            backend = TransformersBackend(args.model, constrain_json=True, audit=args.audit,
+                                          kernel_profile=args.kernel_profile)
             backend.generate([{"role": "user", "content": 'Reply only with {"action":"finish"}.'}],
                              max_new_tokens=64, deadline=time.monotonic() + 120)
             backend.generations.clear()

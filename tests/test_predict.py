@@ -26,11 +26,12 @@ class PredictTests(unittest.TestCase):
             {"name": "sys.ask_missing_info", "parameters": {}}]}]}))
         self.clients, self.envs = [], []
 
-    def run_cli(self, *, missing_snapshot=False, filtered=False, startup_failure=False):
+    def run_cli(self, *, missing_snapshot=False, filtered=False, startup_failure=False, fixed_profile=False):
         clients = self.clients
         class Client:
             def __init__(self, python, arguments, **kwargs):
                 self.role = arguments[arguments.index("--role") + 1]
+                self.arguments, self.options = arguments, kwargs
                 if startup_failure and self.role == "llm":
                     raise RuntimeError("LLM startup failed")
                 self.provenance, self.discarded, self.closed = {"role": self.role, "fixture": True}, [], False
@@ -53,6 +54,10 @@ class PredictTests(unittest.TestCase):
         arguments = ["--data-root", str(self.data), "--output-dir", str(output), "--asr-python", sys.executable]
         if filtered:
             arguments += ["--limit", "1"]
+        if fixed_profile:
+            profile = self.root / "profile.json"
+            profile.write_text('{"fixture":true}')
+            arguments += ["--kernel-profile", str(profile)]
         with patch("codes.agent.predict.ProcessClient", Client), patch("codes.agent.predict.load_runtime",
                 return_value=SimpleNamespace(ToolEnv=env_factory)):
             if missing_snapshot or startup_failure:
@@ -79,6 +84,17 @@ class PredictTests(unittest.TestCase):
         output = self.run_cli(filtered=True)
         self.assertTrue((output / "preview.jsonl").exists())
         self.assertFalse((output / "submission.jsonl").exists())
+
+    def test_profile_is_forwarded_only_to_llm_and_fingerprinted(self):
+        output = self.run_cli(fixed_profile=True)
+        asr, llm = self.clients
+        self.assertNotIn("--kernel-profile", asr.arguments)
+        self.assertIn("--kernel-profile", llm.arguments)
+        self.assertEqual(llm.options["startup_seconds"], 600)
+        manifest = json.loads((output / "manifest.json").read_text())
+        import hashlib
+        self.assertEqual(manifest["kernel_profile_sha256"],
+                         hashlib.sha256(b'{"fixture":true}').hexdigest())
 
     def test_missing_snapshot_blocks_artifact_and_keeps_checkpoint(self):
         output = self.run_cli(missing_snapshot=True)

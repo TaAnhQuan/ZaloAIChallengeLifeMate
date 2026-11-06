@@ -42,6 +42,8 @@ def main(argv=None):
     parser.add_argument("--ids", nargs="+", required=True)
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--boots", type=int, default=2)
+    parser.add_argument("--audit", action="store_true")
+    parser.add_argument("--kernel-profile", type=Path)
     parser.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args(argv)
     output = args.output_dir.resolve()
@@ -78,8 +80,13 @@ def main(argv=None):
                 cwd=ROOT, log_path=output / f"asr-{boot}.log")
             clients.append(asr)
             print(f"probe boot {boot + 1}: ASR resident; loading LLM", flush=True)
-            llm = ProcessClient(sys.executable, ["-m", "codes.agent.model_service", "--role", "llm"],
-                cwd=ROOT, log_path=output / f"llm-{boot}.log")
+            arguments = ["-m", "codes.agent.model_service", "--role", "llm"]
+            if args.audit:
+                arguments.append("--audit")
+            if args.kernel_profile:
+                arguments.extend(["--kernel-profile", str(args.kernel_profile.resolve())])
+            llm = ProcessClient(sys.executable, arguments,
+                cwd=ROOT, log_path=output / f"llm-{boot}.log", startup_seconds=600 if args.audit else 300)
             clients.append(llm)
             provenance.append({"asr": asr.provenance, "llm": llm.provenance})
             for sid in args.ids:
@@ -100,7 +107,8 @@ def main(argv=None):
                 client.close()
     report = {"kind": "repeatability_diagnostic_not_agent_accuracy", "cases": repeatability(rows),
         "source_manifest_sha256": sha(args.source_run / "manifest.json"), "worker_provenance": provenance,
-        "source_sha256": {name: sha(ROOT / "codes/agent" / name) for name in ("backend.py", "model_service.py", "process_rpc.py", "prompts.py")}}
+        "source_sha256": {name: sha(ROOT / "codes/agent" / name) for name in
+            ("backend.py", "backend_audit.py", "kernel_profile.py", "model_service.py", "process_rpc.py", "prompts.py")}}
     (output / "summary.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report["cases"], indent=2), flush=True)
 
