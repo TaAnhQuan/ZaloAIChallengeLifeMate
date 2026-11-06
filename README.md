@@ -57,8 +57,10 @@ tool state. It remains unpromoted: the development score regressed, and a probe
 confirmed semantic output variation across worker restarts despite identical
 messages. An [audited fixed-kernel profile](plans/agent/BACKEND_REPEATABILITY.md)
 now produces identical logits/actions across two fresh workers on both probe
-prompts (12 generations). It is opt-in and laptop-specific; broader integration,
-validation and A30 verification precede release. No accuracy gain is claimed.
+prompts (12 generations). All 30 development cases then ran without profile
+errors and within 30 seconds: local score 12.67/100, strict success 3/30, with
+three model cutoffs. It remains opt-in and laptop-specific; broader restart
+checks, validation and A30 verification precede release. No accuracy gain is claimed.
 Existing public artifacts are unchanged.
 
 ## Setup and tests

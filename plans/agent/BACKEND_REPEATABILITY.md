@@ -84,3 +84,44 @@ to check geometry coverage, actions, quality and sample timing. Then establish
 the fixed 200-case validation baseline and verify on the target A30. Two selected
 prompts cannot establish universal determinism, accuracy or deadline compliance.
 Keep public v1 immutable; do not rerun public inference to tune this profile.
+
+
+## Full development integration
+
+A separate fresh worker then processed all 30 frozen development cases from raw
+WAVs, with unchanged ASR, actual ToolEnv calls, fixed kernels and the shared
+sample clock. Detailed per-generation auditing was off. Recognition matched the
+historical legacy run on every clip. No profile/geometry error occurred; observed
+generation inputs reached 8,606 tokens.
+
+| Measurement | Fixed-profile integration |
+|---|---:|
+| Local approximate score /100 | 12.67 |
+| Strict successes | 3/30 |
+| State matches | 9/30 |
+| Within 30 seconds | 30/30 |
+| Median complete sample time | 14.505s |
+| p95 | 28.005s |
+| Maximum | 28.007s |
+| Model deadline cutoffs | 3 |
+
+There were 24 normal finishes, three clarifications and three deadline cutoffs.
+The coordinator retained actual snapshots/calls and discarded three late model
+responses. These local observed timings are not an A30 guarantee or organizer
+score. `configs/agent_fixed_development_v1.json` preserves hashes and metrics;
+ignored predictions/traces/checkpoints and scorer output are under
+`reports/backend-fixed-development-v1/`.
+
+Historical development runs scored 12.67 (legacy allocation) and 10.00 (shared
+allocation), but used non-repeatable worker boots. The new score therefore does
+not demonstrate a controlled accuracy increase. The new run also had more model
+cutoffs and higher median/p95 times. **Keep the profile opt-in; do not promote it
+as a quality or speed improvement.** The public v1 SHA remains
+`abacb5561fa1d275de0a09b566140bc071a2b133e974fe9952d996a63f54099b`.
+
+Next, repeat the full development run after a fresh boot and compare actual
+calls/state, separating model differences from variable deadline truncation.
+Inspect generation latency and reduce cutoff exposure through measured agent
+changes. Then establish the frozen 200-case baseline for the selected runtime
+and verify a separate A30 profile/offline harness. ASR training remains with the
+other team member. No public rerun, upload or branch push was performed.
