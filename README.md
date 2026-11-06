@@ -4,6 +4,17 @@ Vietnamese speech recognition, dataset exploration, and tool-runtime evaluation.
 Run commands from this repository root. Python 3.10+ is required; Python 3.12 is
 recommended for the ASR environment.
 
+## Open work (as of November 6, 2026)
+
+Freeze deadline: November 16, 23:59 (UTC+7). Full checklist with owners and code locations:
+[`plans/agent/OPEN_WORK_DIVISION.md`](plans/agent/OPEN_WORK_DIVISION.md). 
+
+- **A. Release:** Docker package (not started), `time` field in each row, `configs/mvp.json`, A30 vs RTX 5090 question.
+- **B. Time budget:** a hard per-sample limit that includes ASR time (20 of 634 public rows exceed 30 s today).
+- **C. Agent quality:** local score is about 16/100 with fresh ASR; error analysis of multi-call cases; fixed-seed non-determinism.
+- **D. ASR:** WER about 35%; recompute WER for the regenerated validation ASR.
+- **E. Submission:** record a real public score, download the pinned Qwen3.5-4B, checksums and sign-off.
+
 ## Layout
 
 ```text
@@ -129,11 +140,50 @@ regenerated; keep handwritten review notes in a separate file. Risk flags are
 heuristics, not measured semantic accuracy. WER counts digits versus spoken
 numbers as errors. Keep raw transcripts unchanged.
 
-The first inference run downloads the model. `HF_HOME` defaults to
-`.runtime/huggingface`; set it explicitly to reuse another cache. Add `--offline`
-after model files are cached. Decoding is greedy, seeds are fixed, and PyTorch
+ASR model files must already be cached (downloads are a separate step, see
+`docs/wiki/ASR-Module.md`). `HF_HOME` defaults to `.runtime/huggingface`; set it
+explicitly to reuse another cache. Add `--offline` once model files are cached. Decoding is greedy, seeds are fixed, and PyTorch
 deterministic algorithms are enabled. A full history-preparation run's time is
 not the competition's end-to-end per-sample inference latency.
+
+## Create submission.jsonl
+
+Full public test, raw audio -> ASR -> agent. Needs the full pinned Qwen3.5-4B in
+`.runtime/huggingface` and the agent venv (Transformers 5.22.1). `--backend transformers`
+is required: only that backend is release-eligible (a local Ollama model only writes
+`preview.jsonl`). Use a fresh `--output-dir` (no resume).
+
+```powershell
+$env:PYTHONUTF8="1"; $env:HF_HUB_OFFLINE="1"
+.runtime\agent-venv\Scripts\python.exe -u -B -m codes.agent.infer `
+  --split public_test --backend transformers --model qwen3.5 `
+  --asr-python .runtime\asr-venv\Scripts\python.exe `
+  --output-dir reports\agent-public-v3
+```
+
+```bash
+.runtime/agent-venv/bin/python -u -B -m codes.agent.infer \
+  --split public_test --backend transformers --model qwen3.5 \
+  --asr-python .runtime/asr-venv/bin/python --output-dir reports/agent-public-v3
+```
+
+Development-only variant with a local Ollama model (same file format, **not** a release artifact;
+refused for models of 5B parameters or more, so use `qwen3.5:4b`, not `gemma4:e4b` or `qwen3.5:9b`):
+
+```powershell
+.\.runtime\agent-venv\Scripts\python.exe -u -B -m codes.agent.infer `
+  --split public_test --backend ollama --ollama-model qwen3.5:4b --dev-submission `
+  --asr-python .\.runtime\asr-venv\Scripts\python.exe --output-dir reports\agent-public-dev
+```
+
+It writes `submission.jsonl` + `traces.jsonl`, with `dev_submission: true` and `production_backend: false`
+in `summary.json` and `manifest.json`.
+
+Output: `<output-dir>/submission.jsonl` plus traces, `summary.json`, `manifest.json`.
+If `.runtime/asr-venv` does not exist, pass any ASR-capable interpreter (e.g.
+`.venv\Scripts\python.exe`). `--limit`/`--ids` runs write only `preview.jsonl`;
+`submission.jsonl` needs an unfiltered public run covering all 634 rows. See
+`codes/agent/README.md` for the backend choice and checks.
 
 ## Gold replay
 

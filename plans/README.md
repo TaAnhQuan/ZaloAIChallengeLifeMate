@@ -2,6 +2,8 @@
 
 Plans are grouped by area. Save new plans as `plans/<area>/<TOPIC>.md` and link them here.
 
+- [`agent/OPEN_WORK_DIVISION.md`](agent/OPEN_WORK_DIVISION.md): open work split into five workstreams (release/Docker,
+  time budget, agent quality, ASR, submission), with the code locations to start from and a checklist.
 - [`agent/EXPERIMENT_WORKFLOW.md`](agent/EXPERIMENT_WORKFLOW.md): compare fixed
   baselines and commit implemented improvements with measured evidence.
 
