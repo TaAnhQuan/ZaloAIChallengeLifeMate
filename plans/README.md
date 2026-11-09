@@ -2,10 +2,14 @@
 
 Plans are grouped by area. Save new plans as `plans/<area>/<TOPIC>.md` and link them here.
 
+- [`agent/OPEN_WORK_DIVISION.md`](agent/OPEN_WORK_DIVISION.md): open work split into five workstreams (release/Docker,
+  time budget, agent quality, ASR, submission), with the code locations to start from and a checklist.
 - [`agent/SAMPLE_DEADLINE_RUNTIME.md`](agent/SAMPLE_DEADLINE_RUNTIME.md): experimental
   warm-worker sample budget, measured timeout containment, development regression
   and confirmed cross-process output variation; next agent investigation.
-
+- [`agent/BACKEND_REPEATABILITY.md`](agent/BACKEND_REPEATABILITY.md): cause of the
+  cross-process variation (timing-selected FLA/Triton kernels) and the opt-in fixed
+  kernel profile, with the 30-case integration result.
 - [`agent/EXPERIMENT_WORKFLOW.md`](agent/EXPERIMENT_WORKFLOW.md): compare fixed
   baselines and commit implemented improvements with measured evidence.
 
