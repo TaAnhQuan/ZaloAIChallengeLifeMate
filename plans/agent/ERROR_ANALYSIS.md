@@ -149,6 +149,8 @@ measurement, and attention to D5 repeatability.
 
 ## What this means for the fine-tuning go/no-go (D7, due Nov 11)
 
+**Decision (minhnk7, Nov 9): no fine-tuning for now.** Proceed with the cheap fixes below. The evidence is kept for a later revisit.
+
 **The evidence favours GO:**
 - The largest losses are **convention mismatches with the labels**: which optional arguments to include, when to ask,
   how short `content` should be, and that lookups are unfiltered. These are learned directly from the 1,310 training-pool
