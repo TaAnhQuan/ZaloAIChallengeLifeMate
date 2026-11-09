@@ -53,7 +53,7 @@ def run_sample(sample_id: str, request: AgentRequest, *, env_factory, backend,
                limits: Limits = Limits(), release: bool = True, clock=time.monotonic,
                protocol: str = "grounded", guard_mode: str = "off",
                demonstrations=None, absolute_deadline=None,
-               argument_policy=None) -> ExecutionResult:
+               argument_policy=None, clarification_policy=None) -> ExecutionResult:
     """Call env_factory exactly once; export only that environment's actual state.
 
     env_factory is a zero-argument closure binding split/id/root. backend exposes
@@ -78,6 +78,8 @@ def run_sample(sample_id: str, request: AgentRequest, *, env_factory, backend,
     messages = build_messages(request, protocol, demonstrations=demonstrations)
     allowed = {tool["name"] for tool in request.tools}
     guard = ActionGuard(request) if guard_mode != "off" else None
+    kinds = {tool.get("name"): tool.get("kind") for tool in request.tools}
+    clarify = clarification_policy.session() if clarification_policy is not None else None
     try:
         env = env_factory()
         while attempts < limits.max_attempts:
@@ -118,6 +120,12 @@ def run_sample(sample_id: str, request: AgentRequest, *, env_factory, backend,
                                   "dropped": dropped, "applied": applied})
                     if applied:
                         action = CallAction(action.name, reduced)
+            if clarify is not None and action.name in allowed and "sys.ask_missing_info" in allowed:
+                ask = clarify.check(action.name, action.arguments, kinds.get(action.name))
+                if ask is not None and env.validate("sys.ask_missing_info", _copy(ask)).get("ok") is True:
+                    trace.append({"event": "clarification_policy", "replaced": action.name,
+                                  "arguments": _copy(action.arguments), "ask": _copy(ask)})
+                    action = CallAction("sys.ask_missing_info", ask)
             validation = (env.validate(action.name, _copy(action.arguments))
                           if action.name in allowed else {"ok": False, "error": "tool unavailable"})
             trace.append({"event": "validation", "name": action.name, "result": _copy(validation)})
@@ -141,6 +149,8 @@ def run_sample(sample_id: str, request: AgentRequest, *, env_factory, backend,
             trace.append({"event": "tool_result", "name": action.name, "result": _copy(result)})
             if guard is not None:
                 guard.observe(action.name, action.arguments, result)
+            if clarify is not None:
+                clarify.observe(action.name, action.arguments, result)
             if clock() >= deadline:
                 reason = "deadline"
                 break

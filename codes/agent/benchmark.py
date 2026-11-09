@@ -17,6 +17,7 @@ import time
 
 from .inputs import build_request, build_train_diagnostic_request
 from .argument_policy import ArgumentPolicy
+from .clarification_policy import ClarificationPolicy
 from .runner import Limits, run_sample
 from .guards import GUARD_MODES
 from .demonstrations import load_demonstrations
@@ -116,6 +117,7 @@ def main(argv=None):
     parser.add_argument("--limit", type=int)
     parser.add_argument("--kernel-profile", type=Path)
     parser.add_argument("--argument-policy", type=Path)
+    parser.add_argument("--clarification-policy", type=Path)
     args = parser.parse_args(argv)
     if args.limit is not None and args.limit <= 0:
         parser.error("--limit must be positive")
@@ -197,6 +199,7 @@ def main(argv=None):
     backend = TransformersBackend(args.model, constrain_json=args.constrain_json,
                                  kernel_profile=str(args.kernel_profile.resolve()) if args.kernel_profile else None)
     argument_policy = ArgumentPolicy.load(args.argument_policy) if args.argument_policy else None
+    clarification_policy = ClarificationPolicy.load(args.clarification_policy) if args.clarification_policy else None
     initial_prompt_tokens = {}
     for sid, request in requests.items():
         messages = build_messages(request, args.protocol, demonstrations=demonstrations)
@@ -216,6 +219,7 @@ def main(argv=None):
                   "guard_mode": args.guard_mode,
                   "kernel_profile_sha256": sha(args.kernel_profile) if args.kernel_profile else None,
                   "argument_policy_sha256": sha(args.argument_policy) if args.argument_policy else None,
+                  "clarification_policy_sha256": sha(args.clarification_policy) if args.clarification_policy else None,
                   "initial_prompt_tokens": initial_prompt_tokens,
                   "demonstrations": ({"sha256": sha(args.demonstrations),
                                       "source_ids": list(demonstrations.source_ids)}
@@ -226,7 +230,7 @@ def main(argv=None):
                   "scope": suite.get("scope", "frozen train validation; local diagnostics"), "metric": "strict diagnostics, not official fuzzy F1",
                   "timing": "prebuilt text; excludes ASR and model load; controller/generation/tools included"}
     provenance["source_sha256"] = {name: sha(Path(__file__).parent / name)
-                                    for name in ("backend.py", "benchmark.py", "runner.py", "inputs.py", "actions.py", "prompts.py", "constraints.py", "guards.py", "demonstrations.py", "argument_policy.py", "kernel_profile.py")}
+                                    for name in ("backend.py", "benchmark.py", "runner.py", "inputs.py", "actions.py", "prompts.py", "constraints.py", "guards.py", "demonstrations.py", "argument_policy.py", "clarification_policy.py", "kernel_profile.py")}
     (output / "manifest.json").write_text(json.dumps(provenance, ensure_ascii=False, indent=2) + "\n")
     rows = []
     for i, sid in enumerate(ids, 1):
@@ -243,7 +247,7 @@ def main(argv=None):
                             env_factory=env_factory,
                             limits=Limits(seconds=args.seconds), protocol=args.protocol,
                             guard_mode=args.guard_mode, demonstrations=demonstrations,
-                            argument_policy=argument_policy)
+                            argument_policy=argument_policy, clarification_policy=clarification_policy)
         metrics = strict_metrics(result.submission, indexed[sid]["label"]["tool_calls"], hashes[sid])
         row = {"id": sid, **metrics, "status": result.status, "termination_reason": result.termination_reason,
                "elapsed_seconds": result.elapsed_seconds, "attempts": result.attempts, "error": result.error,
