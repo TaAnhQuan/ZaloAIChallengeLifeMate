@@ -2,8 +2,8 @@
 
 Plans are grouped by area. Save new plans as `plans/<area>/<TOPIC>.md` and link them here.
 
-- [`agent/OPEN_WORK_DIVISION.md`](agent/OPEN_WORK_DIVISION.md): open work split into five workstreams (release/Docker,
-  time budget, agent quality, ASR, submission), with the code locations to start from and a checklist.
+- **Current plan to the Nov 16 freeze:** [`agent/OPEN_WORK_DIVISION.md`](agent/OPEN_WORK_DIVISION.md) — status,
+  release decisions awaiting approval (D1–D10), five workstreams with owners and checklists, and the schedule.
 - [`agent/SAMPLE_DEADLINE_RUNTIME.md`](agent/SAMPLE_DEADLINE_RUNTIME.md): experimental
   warm-worker sample budget, measured timeout containment, development regression
   and confirmed cross-process output variation; next agent investigation.

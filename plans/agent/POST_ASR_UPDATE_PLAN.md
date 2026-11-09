@@ -1,5 +1,9 @@
 # Agent plan after the ASR update
 
+> **November 9:** remaining work, release decisions and the schedule to the
+> November 16 freeze now live in [`OPEN_WORK_DIVISION.md`](OPEN_WORK_DIVISION.md).
+> This file stays as the record of Steps 1–3.
+
 Updated November 5, 2026. This is the current execution sequence for **you, the
 agent member**. It supersedes the next-session ordering in the earlier agent
 plan; keep earlier reports as historical measurements.
