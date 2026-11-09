@@ -16,7 +16,8 @@ is finished.
     different configs. An opt-in fixed kernel profile removed the variation on a two-boot probe, and the full 30-case
     development run with it had no profile errors and 30/30 samples under 30 s.
 - **The official Docker guide** (`docs/Docker_Guide_ZAC2026_LifeMate.pdf`) answers several questions from the first version:
-  - Target hardware is **1× RTX 5090 32 GB**, 16-core Xeon Gold 6459C, 64 GB RAM, driver 595.58.03. Base image CUDA ≤ 13.2.
+  - It lists the organizers' server as **1× RTX 5090 32 GB**, 16-core Xeon Gold 6459C, 64 GB RAM, driver 595.58.03, with a
+    base image of CUDA ≤ 13.2. **The portal Rule section says A30 instead; see "Portal rules" below and D1.**
   - The organizers run `bash /code/predict.sh`, which reads read-only `/data/<split>/` and writes `/result/submission.jsonl`.
     They also run `predict_notebook.ipynb`, which writes `/result/jupyter_submission.jsonl`.
   - Each row is `{"id","tool_calls","state_hash","time"}`, with `time` in integer ms. Timing runs from before `ToolEnv`
@@ -32,13 +33,36 @@ is finished.
 - The agent environment has torch 2.7.1+cu128 and Transformers 5.22.1, which run on Blackwell (sm_120) and are compatible
   with CUDA ≤ 13.2.
 
+## Portal rules (read November 9 from challenge.zalo.ai/portal/lifemate)
+
+Verbatim text is in [`docs/PORTAL_RULES_2026-11-09.md`](../../docs/PORTAL_RULES_2026-11-09.md).
+
+- **Hardware conflict.** The Rule section (edited Nov 3) says "1 NVIDIA A30 GPU, a 16-core Intel Xeon Gold 6442Y CPU
+  and 64 GB RAM". The Docker guide it links (file dated Nov 5, identical to our copy) says RTX 5090 + Xeon Gold 6459C.
+  The organizers have not been asked yet; see D1.
+- **Timeouts and failures:** "each sample must be processed within 30 seconds; samples that time out or fail to execute
+  score 0."
+- **Reproducibility:** "If a re-run differs from the submitted results, the organisers run the Docker image 5 times and
+  use the average score." Variation costs expected score but does not disqualify.
+- **Private round:** private test is released **Nov 20, 09:00**. Teams run their *frozen* solution themselves and submit
+  by **Nov 23, 23:59 (UTC+7)**; the organizers re-run the Docker image to verify. We need hardware that can run the
+  release image during Nov 20–23.
+- **Docker submission:** by Nov 16, 23:59 (UTC+7), at most 2 submissions, and only the last is evaluated. Public test
+  uploads are limited to 5 per day.
+- **`ToolEnv` at inference:** only `validate`, `call`, `get_tool_calls` and `get_state_hash`. Checked November 9: the
+  inference code in `codes/agent/` uses nothing else.
+- **Models:** open-source and released before Oct 26, 2026. Qwen3.5-4B and PhoWhisper-small still need this check.
+- **Tie-break:** call F1 without the state check, then lower average time per sample.
+- **Leaderboard:** three categories: APIs, LLM ≥ 6B, and SLM < 6B (ours). The top public scores on Nov 9 are 100, 99.37
+  and 99.22.
+
 ## Decisions awaiting approval
 
 Proposed by the agent member on November 9. Nothing below has been acted on yet; mark each one approved or changed.
 
 | # | Decision | Recommendation | Why |
 |---|---|---|---|
-| D1 | Target hardware | **RTX 5090 32 GB** (from the guide). Drop the A30 question and update the constraint line in `CLAUDE.md`. | The official guide states it. The A30 figure came from earlier rules. |
+| D1 | Target hardware | **✅ Approved Nov 9 (revised):** design and measure for the **A30** (the stricter case for time), keep the image runnable on both A30 and RTX 5090 with no GPU-locked crash, and ask the organizers which GPU scores the Docker image. | The Rule section says A30, the Docker guide says 5090. The A30 has about half the 5090's memory bandwidth, so anything within 30 s on it is within 30 s on both. torch cu128 supports both. |
 | D2 | Release entrypoint | **`codes/agent/predict.py`** (warm workers, one clock per sample), wrapped by `/code/predict.sh` and the notebook. Batch `infer.py` stays diagnostic only. | It already implements the per-sample clock, `time` in ms, mounted-split discovery and timeout containment the guide asks for. |
 | D3 | Release failure policy | **Never abort the run.** If one sample errors, still write its row: the actual env snapshot if one exists, otherwise empty `tool_calls` and the state hash from that sample's `ToolEnv`. Write to a staging directory, then copy into `/result`. | Today `predict.py` raises on a missing snapshot and refuses a non-empty output directory. Either would leave the organizers with no `submission.jsonl`. |
 | D4 | LLM precision on the target | **Measure bf16 against the current NF4 on a rented RTX 5090 (about 1–2 days).** Ship whichever scores better on the 200 cases within 30 s. Without GPU access by **Nov 12**, ship NF4. | NF4 was forced by the laptop's 8 GB VRAM. bf16 fits easily in 32 GB and is likely faster and closer to the reference model, but it cannot be measured locally. |
@@ -66,7 +90,7 @@ Proposed by the agent member on November 9. Nothing below has been acted on yet;
 |---|---|---|
 | [x] | `time` field: name, unit (integer ms) and placement confirmed from the guide | `docs/Docker_Guide_ZAC2026_LifeMate.pdf` pp. 6, 16–18 |
 | [x] | `time` on each row, with validation | `validate_timed_rows` in [codes/agent/predict.py](../../codes/agent/predict.py); clock in [codes/agent/sample_runtime.py](../../codes/agent/sample_runtime.py) |
-| [x] | Target hardware question answered: RTX 5090 32 GB, CUDA ≤ 13.2 (D1) | guide p. 4 |
+| [ ] | Ask the organizers which GPU scores the Docker image (Rule section: A30; Docker guide: RTX 5090). Until answered, design for the A30 (D1) | portal Rule section; guide p. 4 |
 | [x] | Entrypoint discovers the mounted split under `/data` | `predict.py` (`--split` optional) |
 | [ ] | Release mode in `predict.py`: staging dir → `/result/submission.jsonl`, model load and predict times on stdout, per-sample errors never abort the run (D3) | [codes/agent/predict.py](../../codes/agent/predict.py) |
 | [ ] | `predict.sh`, `start_jupyter.sh`, `predict_notebook.ipynb` (seed cell, model-load cell, test-case read cell, predict cell → `/result/jupyter_submission.jsonl`) | repo root, layout as in guide §5 |
