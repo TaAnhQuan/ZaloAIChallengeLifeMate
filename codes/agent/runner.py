@@ -10,7 +10,8 @@ import json
 import math
 import time
 
-from .actions import FinishAction, parse_action
+from .actions import CallAction, FinishAction, parse_action
+from .argument_policy import required_keys
 from .inputs import AgentRequest
 from .guards import ActionGuard, GUARD_MODES
 from .prompts import build_messages, feedback_message, tool_message
@@ -51,7 +52,8 @@ class ExecutionResult:
 def run_sample(sample_id: str, request: AgentRequest, *, env_factory, backend,
                limits: Limits = Limits(), release: bool = True, clock=time.monotonic,
                protocol: str = "grounded", guard_mode: str = "off",
-               demonstrations=None, absolute_deadline=None) -> ExecutionResult:
+               demonstrations=None, absolute_deadline=None,
+               argument_policy=None) -> ExecutionResult:
     """Call env_factory exactly once; export only that environment's actual state.
 
     env_factory is a zero-argument closure binding split/id/root. backend exposes
@@ -106,6 +108,16 @@ def run_sample(sample_id: str, request: AgentRequest, *, env_factory, backend,
             if isinstance(action, FinishAction):
                 reason = "finish"
                 break
+            if argument_policy is not None and action.name in allowed:
+                reduced, dropped = argument_policy.apply(action.name, action.arguments,
+                                                         required_keys(request.tools, action.name))
+                if dropped:
+                    # Keep the model's own action when the reduced one is not schema-valid.
+                    applied = env.validate(action.name, _copy(reduced)).get("ok") is True
+                    trace.append({"event": "argument_policy", "name": action.name,
+                                  "dropped": dropped, "applied": applied})
+                    if applied:
+                        action = CallAction(action.name, reduced)
             validation = (env.validate(action.name, _copy(action.arguments))
                           if action.name in allowed else {"ok": False, "error": "tool unavailable"})
             trace.append({"event": "validation", "name": action.name, "result": _copy(validation)})

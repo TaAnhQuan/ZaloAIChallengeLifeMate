@@ -16,6 +16,7 @@ import statistics
 import sys
 import time
 
+from .argument_policy import ArgumentPolicy
 from .audio_inputs import sha
 from .demonstrations import load_demonstrations
 from .guards import GUARD_MODES
@@ -48,6 +49,7 @@ def main(argv=None):
     parser.add_argument("--asr-batch-size", type=int, default=8)
     parser.add_argument("--model", choices=("qwen3", "qwen3.5"), default="qwen3.5")
     parser.add_argument("--kernel-profile", type=Path)
+    parser.add_argument("--argument-policy", type=Path)
     parser.add_argument("--guard-mode", choices=GUARD_MODES, default="enforce")
     parser.add_argument("--demonstrations", type=Path)
     parser.add_argument("--ids-file", type=Path)
@@ -59,6 +61,7 @@ def main(argv=None):
     parser.add_argument("--agent-seconds", type=float, default=28)
     args = parser.parse_args(argv)
     budget = SampleBudget(args.seconds, args.reserve_seconds, args.asr_seconds)
+    policy = ArgumentPolicy.load(args.argument_policy) if args.argument_policy else None
     limits = Limits(seconds=args.agent_seconds)
     data, output = args.data_root.resolve(), args.output_dir.resolve()
     occupied = output.exists() and (not output.is_dir() or any(output.iterdir()))
@@ -95,6 +98,7 @@ def main(argv=None):
         "budget_mode": args.budget_mode, "budget": asdict(budget), "limits": asdict(limits),
         "guard_mode": args.guard_mode, "demonstrations_sha256": sha(args.demonstrations) if demos else None,
         "kernel_profile_sha256": sha(args.kernel_profile) if args.kernel_profile else None,
+        "argument_policy_sha256": sha(args.argument_policy) if args.argument_policy else None,
         "source_sha256": {p.name: sha(p) for p in sorted(Path(__file__).parent.glob("*.py"))},
         "asr_library_sha256": {p.name: sha(p) for p in sorted((ROOT / "codes/zaic_asr").glob("*.py"))},
         "timing": "models preloaded; each clock starts before environment/WAV preparation; output time is integer ms"}
@@ -123,7 +127,8 @@ def main(argv=None):
                 sample = run_audio_sample(record, catalog=catalog, data_root=data, split=split,
                     env_factory=lambda sid=record["id"]: runtime.ToolEnv(split, sid, root=data),
                     asr_client=asr, backend=backend, budget=budget, limits=limits, mode=args.budget_mode,
-                    guard_mode=args.guard_mode, demonstrations=demos)
+                    guard_mode=args.guard_mode, demonstrations=demos,
+                    argument_policy=policy)
                 checkpoint.write(json.dumps({"result": asdict(sample.result), "timing": sample.timing,
                     "time": sample.time_ms, "recognition": sample.recognition,
                     "generations": backend.generations[offset:],

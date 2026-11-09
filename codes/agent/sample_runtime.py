@@ -86,7 +86,7 @@ class TimedSample:
 
 def run_audio_sample(record, *, catalog, data_root, split, env_factory, asr_client, backend,
                      budget=SampleBudget(), limits=Limits(), mode="sample", guard_mode="enforce",
-                     demonstrations=None, clock=time.monotonic):
+                     demonstrations=None, clock=time.monotonic, argument_policy=None):
     """Start before WAV reads; never retry inference or recreate the environment.
 
     ``legacy`` is a diagnostic control: the same pipeline grants the agent its
@@ -120,7 +120,8 @@ def run_audio_sample(record, *, catalog, data_root, split, env_factory, asr_clie
         phase, phase_started = "agent", clock()
         result = run_sample(record["id"], request, env_factory=lambda: env, backend=backend,
             limits=limits, absolute_deadline=action_deadline if mode == "sample" else None,
-            guard_mode=guard_mode, demonstrations=demonstrations, clock=clock)
+            guard_mode=guard_mode, demonstrations=demonstrations, clock=clock,
+            argument_policy=argument_policy)
         phase_seconds[phase] = clock() - phase_started
     except Exception as exc:
         phase_seconds[phase] = clock() - phase_started
