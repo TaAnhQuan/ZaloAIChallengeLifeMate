@@ -5,6 +5,12 @@ gold-text and freshly verified ASR modes. This establishes the reference for
 future design changes; it is not an implemented accuracy improvement.
 Recognition and reporting infrastructure is committed as `1dbafdd`.
 
+November 6 follow-up: a development repeated-prompt probe found semantic output
+variation across fresh worker processes despite identical messages and fixed
+seeds. Treat the measurements here as single-run references; exact reproduction
+is not established. See `SAMPLE_DEADLINE_RUNTIME.md`. Historical values/artifacts
+are unchanged.
+
 ## Configuration and verification
 
 - Qwen3.5-4B revision `851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a`, NF4 double

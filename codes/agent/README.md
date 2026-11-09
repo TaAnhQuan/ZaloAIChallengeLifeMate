@@ -237,7 +237,68 @@ See `plans/AGENT_DEMONSTRATION_RESULTS.md` for preparation, sources and results.
 
 ### Raw-audio inference
 
-`python -B -m codes.agent.infer --help` exposes train/public-test inference from
+The original `infer.py` stages the entire ASR batch before the agent batch.
+`predict.py` adds an experimental per-sample path: preload ASR/LLM in separate
+persistent interpreters, then time environment creation, WAV preparation/hashing,
+recognition, request construction, agent/tool work and the actual snapshot.
+This follows the [current organizer Docker guide](https://dl-challenge.zalo.ai/2026/lifemate_argfzdgert/Docker_Guide_ZAC2026_LifeMate.pdf),
+whose sample clock starts before audio reads after model loading.
+
+The development comparison regressed (12.67 to 10.00 local score, strict success
+3/30 unchanged). Repeated identical prompts also changed semantic output across
+worker boots. This path is not promoted as a quality improvement; see
+`plans/agent/SAMPLE_DEADLINE_RUNTIME.md` for the evidence and next investigation.
+
+From the repo root, using the existing Qwen GPU/compiler environment above:
+
+```bash
+PYTHONHASHSEED=0 .runtime/agent-venv/bin/python -u -B -m codes.agent.predict \
+  --split train --ids-file configs/agent_benchmark_ids.json \
+  --asr-python .runtime/asr-venv/bin/python --model qwen3.5 \
+  --demonstrations configs/agent_demonstrations_v1.json --guard-mode enforce \
+  --budget-mode sample --output-dir reports/deadline-development-v1/sample
+```
+
+Defaults: 30s total, 2s snapshot/export reserve, ASR at most 8s from sample start,
+agent at most 28s subject to the remaining shared budget. The `legacy` control
+uses the identical pipeline but gives the agent its independent cap after ASR;
+it is a timing diagnostic. Use a fresh directory for every trial. An existing
+empty mounted output directory is also accepted. `--split` may be omitted when
+exactly one split/catalog is mounted, including `private_test`.
+
+Workers exchange framed JSON over inherited OS pipes; no networking is required.
+The coordinator alone owns ToolEnv. Model waits have deadlines; late responses
+are discarded before sending a fresh request, never executed or assigned to a
+later sample. Waiting for prior work is charged to the current sample. There is
+no automatic inference retry, session reset or history replay. Workers may finish
+late GPU work; this does not provide physical GPU cancellation. Organizer calls,
+snapshots, filesystem IO and CPU serialization remain synchronous: overruns are
+reported, so target-hardware verification is still required.
+
+Unfiltered public/private coverage produces `submission.jsonl`; train/filtered
+runs produce `preview.jsonl`. These rows include integer **`time` milliseconds**
+alongside `id`, actual `tool_calls` and `state_hash`, as in the current Docker
+guide. Separate three-field `predictions.jsonl` and `traces.jsonl` retain scorer
+compatibility. Partial failures remain in `checkpoint.jsonl`; missing trustworthy
+snapshots block the final artifact. No old public draft or recognition artifact
+is overwritten. Existing ASR library/model/decoding remain unchanged.
+
+For an identical-settings development comparison, run both budget modes into
+separate directories, then:
+
+```bash
+python3 -B -m codes.evaluation.deadline_comparison \
+  --before reports/deadline-development-v1/legacy \
+  --after reports/deadline-development-v1/sample \
+  --ids-file configs/agent_benchmark_ids.json \
+  --output-dir reports/deadline-development-v1/comparison
+```
+
+This checks source/model/input settings and recognition agreement, scores actual
+saved exports and reports quality separately from a local observed-30s timing
+gate. It is not the organizer's A30 score.
+
+Historical batch path: `python -B -m codes.agent.infer --help` exposes train/public-test inference from
 raw WAVs. Supply `--asr-python .runtime/asr-venv/bin/python` while running the
 parent with the agent interpreter. The ASR subprocess finishes before the agent
 loads, preserving both tested dependency environments and releasing ASR GPU
@@ -255,3 +316,14 @@ calls public determinism/warmup/settings APIs, disables memory caching for
 measurements, and uses `min(n_clips, batch_size)` for each sample. It no longer
 imports the moved history exporter. New manifests include ASR library settings
 and source hashes. Keep the ASR and agent dependency environments separate.
+
+### Experimental fixed inference kernels
+
+`predict.py`, `model_service.py` and the development `repeat_probe.py` accept
+`--kernel-profile configs/kernel_profiles/qwen35-rtx5060-v1.json`. This opt-in
+profile pins existing FLA candidates, preserving hooks and geometry checks,
+and rejects incompatible hardware/weights/runtime versions. New unprofiled
+autotuning fails the generated action. Default inference remains autotuned.
+The RTX 5060 profile is experimental and cannot be used on an A30. See
+`plans/agent/BACKEND_REPEATABILITY.md`; verification on two prompts does not
+establish task accuracy or general determinism.

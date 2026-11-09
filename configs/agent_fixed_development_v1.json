@@ -1,0 +1,188 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-06",
+  "implementation_commit": "ca18523",
+  "status": "single_run_integration_verified_not_promoted",
+  "quality_improvement_claim": false,
+  "configuration": {
+    "split": "train",
+    "ids": [
+      "train_0043",
+      "train_0063",
+      "train_0103",
+      "train_0152",
+      "train_0244",
+      "train_0251",
+      "train_0310",
+      "train_0325",
+      "train_0422",
+      "train_0562",
+      "train_0606",
+      "train_0715",
+      "train_0745",
+      "train_0778",
+      "train_0808",
+      "train_0857",
+      "train_0936",
+      "train_1214",
+      "train_1259",
+      "train_1313",
+      "train_1335",
+      "train_1338",
+      "train_1374",
+      "train_1436",
+      "train_1567",
+      "train_1621",
+      "train_1638",
+      "train_1665",
+      "train_1706",
+      "train_1736"
+    ],
+    "dataset_sha256": "24c42c79fbe8db932fe9817d041c0d0ca422ac8177b413cc1be0cda1fd8941a8",
+    "catalog_sha256": "a994984bb580d7e0d60166641858901d428549682ba3614dbf9269037a33cce0",
+    "suite_sha256": "8eabfbf849a5c2c38e18196234d7cfef24361eb1ae8199c275a4997d9a82b2a6",
+    "budget_mode": "sample",
+    "budget": {
+      "seconds": 30,
+      "reserve_seconds": 2,
+      "asr_seconds": 8
+    },
+    "limits": {
+      "max_calls": 8,
+      "max_attempts": 12,
+      "max_new_tokens": 256,
+      "seconds": 28
+    },
+    "guard_mode": "enforce",
+    "demonstrations_sha256": "c78e5dc455c40961bd872a70a49f9e25ff300cdd10ef81d9c1166d429ab9c7ae",
+    "kernel_profile_sha256": "8a7565c533865d64dd81bf8c3c5e2af2040b78e7c4735763224a41e096279dbb"
+  },
+  "metrics": {
+    "n_samples": 30,
+    "local_score_100": 12.666666666666668,
+    "observed_timing_gated_score_100": 12.666666666666668,
+    "strict_success_count": 3,
+    "strict_success_within_30s": 3,
+    "within_30s": 30,
+    "median_seconds": 14.504999999999999,
+    "p95_seconds": 28.005,
+    "max_seconds": 28.007
+  },
+  "state_match_count": 9,
+  "terminations": {
+    "finish": 24,
+    "clarification": 3,
+    "deadline": 3
+  },
+  "by_outcome": {
+    "no_call": {
+      "n_samples": 5,
+      "local_score_100": 40.0
+    },
+    "single_call": {
+      "n_samples": 4,
+      "local_score_100": 25.0
+    },
+    "clarification": {
+      "n_samples": 8,
+      "local_score_100": 0.0
+    },
+    "multi_call": {
+      "n_samples": 13,
+      "local_score_100": 6.153846153846154
+    }
+  },
+  "changed_recognition_ids_vs_legacy": [],
+  "max_observed_generation_input_tokens": 8606,
+  "kernel_profile_error_count": 0,
+  "deadline_samples": [
+    {
+      "id": "train_0422",
+      "error": {
+        "type": "TimeoutError",
+        "message": "model response deadline exhausted"
+      },
+      "actual_calls_retained": 2,
+      "snapshot_retained": true
+    },
+    {
+      "id": "train_1621",
+      "error": {
+        "type": "TimeoutError",
+        "message": "model response deadline exhausted"
+      },
+      "actual_calls_retained": 0,
+      "snapshot_retained": true
+    },
+    {
+      "id": "train_1638",
+      "error": {
+        "type": "TimeoutError",
+        "message": "model response deadline exhausted"
+      },
+      "actual_calls_retained": 0,
+      "snapshot_retained": true
+    }
+  ],
+  "late_responses_discarded": {
+    "asr": 0,
+    "llm": 3
+  },
+  "historical_references_not_controlled_accuracy_comparison": {
+    "legacy_local_score_100": 12.666666666666668,
+    "sample_local_score_100": 10.0,
+    "limitation": "Historical worker boots were not repeatable. No quality or latency improvement inferred from these single runs."
+  },
+  "artifacts": {
+    "reports/backend-fixed-development-v1/manifest.json": "47737dd1f581562fab8159e1ccf5c37bbbf5d28ee602dcbbf432656db743653f",
+    "reports/backend-fixed-development-v1/checkpoint.jsonl": "77b306090018966b48df771b56b7638b0faf0a553688b9e7b790d3678a70bab5",
+    "reports/backend-fixed-development-v1/predictions.jsonl": "e67c2febb2222673a19112f9b7be918adbf56a4f0a758434a7224ac552d0565a",
+    "reports/backend-fixed-development-v1/traces.jsonl": "003e7d734c82e9187f021a48a09f672a8ac9d2ebda9100913442906cc06e2195",
+    "reports/backend-fixed-development-v1/preview.jsonl": "087a9afe658491e3934dbaa3e920b1801d5264104b153e3bb78007cac10fd5d8",
+    "reports/backend-fixed-development-v1/summary.json": "d89f4d2678cb56fef9bd02958835437ef8c2e9adbe1d345d97359f7eb6594136",
+    "reports/backend-fixed-development-v1/score/summary.json": "5a3ce23f425ac468cd05b55447e5fff191d1aab0ccdcc262b2958537ef70ec33",
+    "reports/backend-fixed-development-v1/score/samples.jsonl": "08d9f1365f3dcb77ee51609dc23e31fafde7c3beb40f7a9bfa951c426b9e5b48"
+  },
+  "source_sha256": {
+    "__init__.py": "33eb677182907022af6d616b144ea778252531119464e56d12cdae7088fc0b73",
+    "actions.py": "dbb82e792ee0827e53f8561e9ec3e78d257049c42467b43be539158974620fc5",
+    "asr_worker.py": "a505f1515ab07cb9a572452b9e9ebd83c36ed24ede2318257c030eda271c7f52",
+    "audio_inputs.py": "71423d02e6e37ab4b5bfc8903ab345c8b84a0e17609c8aaa8de660fbb5e58aa7",
+    "audit_guards.py": "aa1cdc6eb7a2252873fa4b7122140faa3e29bfff83a98449f84dbd4d11965b9a",
+    "backend.py": "9032081ed6ae2636fde31272bd8904d3cec70417fcc29aae836b2c8a26d1c300",
+    "backend_audit.py": "7050e9b70a4dd0584a8418d5ba76fec77805cdbfc44483945011e31b0d88f570",
+    "benchmark.py": "3b966a43a47a058b25e0beac05180493136738f6b4704a57cb4027259f5f0369",
+    "constraints.py": "c04b5f377ff4f8088448dc3b30d24f380f85d4690bba674accd5e44f666a2a26",
+    "demonstrations.py": "b7e2658946ab52a14f241aea6f311d29f179fd0d083e3958555d85dfd125f52c",
+    "guards.py": "75a6bec60a106444f676ff3dd26c133a91ceef1285e2dafd8b42751e480aa6fd",
+    "infer.py": "ab23a704cede8e694b079d258ef39192dc6fd7a0b27c1a763fd33f5ae808e9b9",
+    "inputs.py": "7bdbbb5dbf8551f36feb6b65fed158d0ec953f8e108755e981e13028082ac948",
+    "kernel_profile.py": "6cc299f02dcc053f23724a1df36ed4f539d32dea6a7788898414c96185ad91d3",
+    "model_service.py": "3cc2f659d52a3d313a1b907c4bade33a07b374af34ee915e7bd564946b937a25",
+    "predict.py": "430cfdd6e5061921e44f8117b2693f7cbacb7d49c07dcef382cccc1bb635ddc7",
+    "prepare_asr.py": "e07450ad83f9697172425405b94c00a824ed227b0eda12cfd8142d61b5a4a9a0",
+    "process_rpc.py": "0689b8526054af4ce34e09c01320e15023d60c69c9ff75ab1c03241b6b6e20fb",
+    "prompts.py": "9051d6a778cda2d162ce08c73bdb38038d32caad3011fb561ea8d31c7c9757dc",
+    "recognition.py": "b7050ba7c107bc75645e3c3c956a8a8f41f6fd3bf2f82a687548ed5cd6b2a16f",
+    "runner.py": "9d35bafec8adc76a61a70b4d3f23f694ec35cbbe6d9bc3423f1d345a06631035",
+    "runtime.py": "4cdd1a396bb661b4632fce7fd13c447b24aa408696ab1692641519cc59a74069",
+    "sample_runtime.py": "c5732d76d2fbe73b20a68ac8ff06e9df2d918a8ccc2818a10c4c2f44b00442bd",
+    "submission.py": "694c185dbb47d66ba0545e71a6505a477d4c2e9f02a870c1d0dbaef6699ea8de"
+  },
+  "asr_library_sha256": {
+    "__init__.py": "af377b39a84a77d873335a09f970b1a1e4dc9784467def1d18f77741bc48b5e4",
+    "__main__.py": "c8ed361fe4b02dbec26ceea3103fe263f601f4e1752c486658aab3831d6c886d",
+    "audio.py": "a92a4f81155a62d026a7329ef36f1d39755da6ea15883d06294f4a63c68a4f19",
+    "config.py": "0b9d9855b850004d02cfc6589b2d67951c6c451b72b060058453246dec4fdc3b",
+    "fingerprint.py": "c7c843f25aa99a5db96559887fea556f92a0ddecb28415195760a9c9858fc118",
+    "model.py": "970631b24685900cb63f5cd142e2373b1b744bb8c5d273cd22bd4c94d428d482",
+    "runtime.py": "5a81801f0e90743c6d70bbb4d5c7da31e46c8954aefb970a834dcee9197a6c8c"
+  },
+  "public_draft_sha256": "abacb5561fa1d275de0a09b566140bc071a2b133e974fe9952d996a63f54099b",
+  "decision": "Keep the profile opt-in. Focused repeatability improved, but three cutoffs and no demonstrated quality/latency gain prevent promotion.",
+  "next": [
+    "Repeat full development run from a fresh worker and compare executed calls/state, distinguishing model variation from deadline truncation.",
+    "Inspect per-generation latency and reduce agent cutoff exposure with measured changes; ASR training remains with teammate.",
+    "Establish frozen 200-case validation baseline after selecting a stable configuration; verify separate A30 profile and offline harness."
+  ]
+}

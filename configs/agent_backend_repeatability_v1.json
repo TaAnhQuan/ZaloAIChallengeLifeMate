@@ -1,0 +1,474 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-06",
+  "status": "focused_repeatability_verified_experimental_opt_in",
+  "quality_improvement_claim": false,
+  "official_score_claim": false,
+  "design_change": "Replace process-local timing-selected FLA configs with six captured existing candidates; preserve hooks and validate early pruning.",
+  "configuration": {
+    "boots_per_arm": 2,
+    "repeats_per_case_per_boot": 3,
+    "ids": [
+      "train_1313",
+      "train_1621"
+    ],
+    "tool_environments_created": 0,
+    "asr_llm_co_resident": true,
+    "profile_file_sha256": "8a7565c533865d64dd81bf8c3c5e2af2040b78e7c4735763224a41e096279dbb"
+  },
+  "before": {
+    "loaded_state_identical": true,
+    "changed_state_entries_vs_boot0": {
+      "1": []
+    },
+    "model_config_identical": true,
+    "generation_config_identical": true,
+    "runtime_flags_identical": true,
+    "cases": {
+      "train_1313": {
+        "n_runs": 6,
+        "rendered_prompt_identical": true,
+        "tokenized_inputs_identical": true,
+        "unique_prefill_logits": 2,
+        "unique_raw_outputs": 2,
+        "unique_semantic_outputs": 2,
+        "changed_prefill_kernel_configs_vs_boot0": {
+          "1": [
+            {
+              "kernel": "fla.modules.norm.l2norm.l2norm_fwd_kernel",
+              "key": [
+                128,
+                1,
+                "torch.bfloat16",
+                "torch.bfloat16",
+                "torch.float32"
+              ],
+              "before": {
+                "options": {
+                  "BT": 8,
+                  "num_warps": 1,
+                  "num_ctas": 1,
+                  "num_stages": 3,
+                  "num_buffers_warp_spec": 0,
+                  "num_consumer_groups": 0,
+                  "reg_dec_producer": 0,
+                  "reg_inc_consumer": 0
+                },
+                "pre_hook": null
+              },
+              "after": {
+                "options": {
+                  "BT": 32,
+                  "num_warps": 8,
+                  "num_ctas": 1,
+                  "num_stages": 3,
+                  "num_buffers_warp_spec": 0,
+                  "num_consumer_groups": 0,
+                  "reg_dec_producer": 0,
+                  "reg_inc_consumer": 0
+                },
+                "pre_hook": null
+              }
+            },
+            {
+              "kernel": "fla.ops.common.chunk_o.chunk_fwd_kernel_o",
+              "key": [
+                32,
+                32,
+                128,
+                128,
+                64,
+                false,
+                "torch.bfloat16",
+                "torch.bfloat16",
+                "torch.bfloat16",
+                "torch.bfloat16",
+                "torch.float32",
+                "torch.bfloat16"
+              ],
+              "before": {
+                "options": {
+                  "BK": 32,
+                  "BV": 32,
+                  "num_warps": 2,
+                  "num_ctas": 1,
+                  "num_stages": 3,
+                  "num_buffers_warp_spec": 0,
+                  "num_consumer_groups": 0,
+                  "reg_dec_producer": 0,
+                  "reg_inc_consumer": 0
+                },
+                "pre_hook": null
+              },
+              "after": {
+                "options": {
+                  "BK": 64,
+                  "BV": 64,
+                  "num_warps": 4,
+                  "num_ctas": 1,
+                  "num_stages": 3,
+                  "num_buffers_warp_spec": 0,
+                  "num_consumer_groups": 0,
+                  "reg_dec_producer": 0,
+                  "reg_inc_consumer": 0
+                },
+                "pre_hook": null
+              }
+            },
+            {
+              "kernel": "fla.ops.gated_delta_rule.chunk_fwd.chunk_gated_delta_rule_fwd_kkt_solve_kernel",
+              "key": [
+                32,
+                32,
+                128,
+                16,
+                "torch.bfloat16",
+                "torch.float32",
+                "torch.bfloat16",
+                "torch.bfloat16"
+              ],
+              "before": {
+                "options": {
+                  "BK": 64,
+                  "num_warps": 1,
+                  "num_ctas": 1,
+                  "num_stages": 3,
+                  "num_buffers_warp_spec": 0,
+                  "num_consumer_groups": 0,
+                  "reg_dec_producer": 0,
+                  "reg_inc_consumer": 0
+                },
+                "pre_hook": null
+              },
+              "after": {
+                "options": {
+                  "BK": 64,
+                  "num_warps": 2,
+                  "num_ctas": 1,
+                  "num_stages": 3,
+                  "num_buffers_warp_spec": 0,
+                  "num_consumer_groups": 0,
+                  "reg_dec_producer": 0,
+                  "reg_inc_consumer": 0
+                },
+                "pre_hook": null
+              }
+            },
+            {
+              "kernel": "fla.ops.gated_delta_rule.wy_fast.recompute_w_u_fwd_kernel",
+              "key": [
+                32,
+                32,
+                128,
+                128,
+                64,
+                64,
+                64,
+                false,
+                "torch.bfloat16",
+                "torch.bfloat16",
+                "torch.bfloat16",
+                "torch.bfloat16",
+                "torch.bfloat16",
+                "torch.bfloat16",
+                "torch.float32"
+              ],
+              "before": {
+                "options": {
+                  "num_warps": 4,
+                  "num_ctas": 1,
+                  "num_stages": 4,
+                  "num_buffers_warp_spec": 0,
+                  "num_consumer_groups": 0,
+                  "reg_dec_producer": 0,
+                  "reg_inc_consumer": 0
+                },
+                "pre_hook": null
+              },
+              "after": {
+                "options": {
+                  "num_warps": 4,
+                  "num_ctas": 1,
+                  "num_stages": 3,
+                  "num_buffers_warp_spec": 0,
+                  "num_consumer_groups": 0,
+                  "reg_dec_producer": 0,
+                  "reg_inc_consumer": 0
+                },
+                "pre_hook": null
+              }
+            }
+          ]
+        }
+      },
+      "train_1621": {
+        "n_runs": 6,
+        "rendered_prompt_identical": true,
+        "tokenized_inputs_identical": true,
+        "unique_prefill_logits": 2,
+        "unique_raw_outputs": 1,
+        "unique_semantic_outputs": 1,
+        "changed_prefill_kernel_configs_vs_boot0": {
+          "1": [
+            {
+              "kernel": "fla.modules.norm.l2norm.l2norm_fwd_kernel",
+              "key": [
+                128,
+                1,
+                "torch.bfloat16",
+                "torch.bfloat16",
+                "torch.float32"
+              ],
+              "before": {
+                "options": {
+                  "BT": 8,
+                  "num_warps": 1,
+                  "num_ctas": 1,
+                  "num_stages": 3,
+                  "num_buffers_warp_spec": 0,
+                  "num_consumer_groups": 0,
+                  "reg_dec_producer": 0,
+                  "reg_inc_consumer": 0
+                },
+                "pre_hook": null
+              },
+              "after": {
+                "options": {
+                  "BT": 32,
+                  "num_warps": 8,
+                  "num_ctas": 1,
+                  "num_stages": 3,
+                  "num_buffers_warp_spec": 0,
+                  "num_consumer_groups": 0,
+                  "reg_dec_producer": 0,
+                  "reg_inc_consumer": 0
+                },
+                "pre_hook": null
+              }
+            },
+            {
+              "kernel": "fla.ops.common.chunk_o.chunk_fwd_kernel_o",
+              "key": [
+                32,
+                32,
+                128,
+                128,
+                64,
+                false,
+                "torch.bfloat16",
+                "torch.bfloat16",
+                "torch.bfloat16",
+                "torch.bfloat16",
+                "torch.float32",
+                "torch.bfloat16"
+              ],
+              "before": {
+                "options": {
+                  "BK": 32,
+                  "BV": 32,
+                  "num_warps": 2,
+                  "num_ctas": 1,
+                  "num_stages": 3,
+                  "num_buffers_warp_spec": 0,
+                  "num_consumer_groups": 0,
+                  "reg_dec_producer": 0,
+                  "reg_inc_consumer": 0
+                },
+                "pre_hook": null
+              },
+              "after": {
+                "options": {
+                  "BK": 64,
+                  "BV": 64,
+                  "num_warps": 4,
+                  "num_ctas": 1,
+                  "num_stages": 3,
+                  "num_buffers_warp_spec": 0,
+                  "num_consumer_groups": 0,
+                  "reg_dec_producer": 0,
+                  "reg_inc_consumer": 0
+                },
+                "pre_hook": null
+              }
+            },
+            {
+              "kernel": "fla.ops.gated_delta_rule.chunk_fwd.chunk_gated_delta_rule_fwd_kkt_solve_kernel",
+              "key": [
+                32,
+                32,
+                128,
+                16,
+                "torch.bfloat16",
+                "torch.float32",
+                "torch.bfloat16",
+                "torch.bfloat16"
+              ],
+              "before": {
+                "options": {
+                  "BK": 64,
+                  "num_warps": 1,
+                  "num_ctas": 1,
+                  "num_stages": 3,
+                  "num_buffers_warp_spec": 0,
+                  "num_consumer_groups": 0,
+                  "reg_dec_producer": 0,
+                  "reg_inc_consumer": 0
+                },
+                "pre_hook": null
+              },
+              "after": {
+                "options": {
+                  "BK": 64,
+                  "num_warps": 2,
+                  "num_ctas": 1,
+                  "num_stages": 3,
+                  "num_buffers_warp_spec": 0,
+                  "num_consumer_groups": 0,
+                  "reg_dec_producer": 0,
+                  "reg_inc_consumer": 0
+                },
+                "pre_hook": null
+              }
+            },
+            {
+              "kernel": "fla.ops.gated_delta_rule.wy_fast.recompute_w_u_fwd_kernel",
+              "key": [
+                32,
+                32,
+                128,
+                128,
+                64,
+                64,
+                64,
+                false,
+                "torch.bfloat16",
+                "torch.bfloat16",
+                "torch.bfloat16",
+                "torch.bfloat16",
+                "torch.bfloat16",
+                "torch.bfloat16",
+                "torch.float32"
+              ],
+              "before": {
+                "options": {
+                  "num_warps": 4,
+                  "num_ctas": 1,
+                  "num_stages": 4,
+                  "num_buffers_warp_spec": 0,
+                  "num_consumer_groups": 0,
+                  "reg_dec_producer": 0,
+                  "reg_inc_consumer": 0
+                },
+                "pre_hook": null
+              },
+              "after": {
+                "options": {
+                  "num_warps": 4,
+                  "num_ctas": 1,
+                  "num_stages": 3,
+                  "num_buffers_warp_spec": 0,
+                  "num_consumer_groups": 0,
+                  "reg_dec_producer": 0,
+                  "reg_inc_consumer": 0
+                },
+                "pre_hook": null
+              }
+            }
+          ]
+        }
+      }
+    },
+    "provenance": {
+      "summary_sha256": "f083d3025478597819e4d0ce386d6fcb56ed9fdb2f6e4d51a92bedd8f04e05a6",
+      "samples_sha256": "a8a44db40c4612810b14ec3eea621dfd87b047e26c1b3355e30a5d37722ce723"
+    }
+  },
+  "after": {
+    "loaded_state_identical": true,
+    "changed_state_entries_vs_boot0": {
+      "1": []
+    },
+    "model_config_identical": true,
+    "generation_config_identical": true,
+    "runtime_flags_identical": true,
+    "cases": {
+      "train_1313": {
+        "n_runs": 6,
+        "rendered_prompt_identical": true,
+        "tokenized_inputs_identical": true,
+        "unique_prefill_logits": 1,
+        "unique_raw_outputs": 1,
+        "unique_semantic_outputs": 1,
+        "changed_prefill_kernel_configs_vs_boot0": {
+          "1": []
+        }
+      },
+      "train_1621": {
+        "n_runs": 6,
+        "rendered_prompt_identical": true,
+        "tokenized_inputs_identical": true,
+        "unique_prefill_logits": 1,
+        "unique_raw_outputs": 1,
+        "unique_semantic_outputs": 1,
+        "changed_prefill_kernel_configs_vs_boot0": {
+          "1": []
+        }
+      }
+    },
+    "provenance": {
+      "summary_sha256": "eed2649878e4097681954654b4b3d53fed4ab619bc562e715ba688043edcfbcf",
+      "samples_sha256": "07f08981657c073502b84a6121abf8612ec2d596f14e98a9eea1df0ec739d8dc"
+    }
+  },
+  "verification": {
+    "tests_run": 231,
+    "tests_passed": 230,
+    "tests_skipped": 1,
+    "capture_cli_recreates_settings": true
+  },
+  "artifacts": {
+    "reports/backend-audit-v1/summary.json": "f083d3025478597819e4d0ce386d6fcb56ed9fdb2f6e4d51a92bedd8f04e05a6",
+    "reports/backend-audit-v1/samples.jsonl": "a8a44db40c4612810b14ec3eea621dfd87b047e26c1b3355e30a5d37722ce723",
+    "reports/backend-audit-v1/analysis.json": "0a4af4a012b90822bbba7ca1fc72146c1a030d5080ba3edd3b45e185c0851964",
+    "reports/backend-fixed-kernels-v1/summary.json": "eed2649878e4097681954654b4b3d53fed4ab619bc562e715ba688043edcfbcf",
+    "reports/backend-fixed-kernels-v1/samples.jsonl": "07f08981657c073502b84a6121abf8612ec2d596f14e98a9eea1df0ec739d8dc",
+    "reports/backend-fixed-kernels-v1/analysis.json": "3d284aa0267898b971a5c647658f0ac59b9b382c0c27986dd3c3954e239626fc"
+  },
+  "source_sha256": {
+    "codes/agent/__init__.py": "33eb677182907022af6d616b144ea778252531119464e56d12cdae7088fc0b73",
+    "codes/agent/actions.py": "dbb82e792ee0827e53f8561e9ec3e78d257049c42467b43be539158974620fc5",
+    "codes/agent/asr_worker.py": "a505f1515ab07cb9a572452b9e9ebd83c36ed24ede2318257c030eda271c7f52",
+    "codes/agent/audio_inputs.py": "71423d02e6e37ab4b5bfc8903ab345c8b84a0e17609c8aaa8de660fbb5e58aa7",
+    "codes/agent/audit_guards.py": "aa1cdc6eb7a2252873fa4b7122140faa3e29bfff83a98449f84dbd4d11965b9a",
+    "codes/agent/backend.py": "9032081ed6ae2636fde31272bd8904d3cec70417fcc29aae836b2c8a26d1c300",
+    "codes/agent/backend_audit.py": "7050e9b70a4dd0584a8418d5ba76fec77805cdbfc44483945011e31b0d88f570",
+    "codes/agent/benchmark.py": "3b966a43a47a058b25e0beac05180493136738f6b4704a57cb4027259f5f0369",
+    "codes/agent/constraints.py": "c04b5f377ff4f8088448dc3b30d24f380f85d4690bba674accd5e44f666a2a26",
+    "codes/agent/demonstrations.py": "b7e2658946ab52a14f241aea6f311d29f179fd0d083e3958555d85dfd125f52c",
+    "codes/agent/guards.py": "75a6bec60a106444f676ff3dd26c133a91ceef1285e2dafd8b42751e480aa6fd",
+    "codes/agent/infer.py": "ab23a704cede8e694b079d258ef39192dc6fd7a0b27c1a763fd33f5ae808e9b9",
+    "codes/agent/inputs.py": "7bdbbb5dbf8551f36feb6b65fed158d0ec953f8e108755e981e13028082ac948",
+    "codes/agent/kernel_profile.py": "6cc299f02dcc053f23724a1df36ed4f539d32dea6a7788898414c96185ad91d3",
+    "codes/agent/model_service.py": "3cc2f659d52a3d313a1b907c4bade33a07b374af34ee915e7bd564946b937a25",
+    "codes/agent/predict.py": "430cfdd6e5061921e44f8117b2693f7cbacb7d49c07dcef382cccc1bb635ddc7",
+    "codes/agent/prepare_asr.py": "e07450ad83f9697172425405b94c00a824ed227b0eda12cfd8142d61b5a4a9a0",
+    "codes/agent/process_rpc.py": "0689b8526054af4ce34e09c01320e15023d60c69c9ff75ab1c03241b6b6e20fb",
+    "codes/agent/prompts.py": "9051d6a778cda2d162ce08c73bdb38038d32caad3011fb561ea8d31c7c9757dc",
+    "codes/agent/recognition.py": "b7050ba7c107bc75645e3c3c956a8a8f41f6fd3bf2f82a687548ed5cd6b2a16f",
+    "codes/agent/runner.py": "9d35bafec8adc76a61a70b4d3f23f694ec35cbbe6d9bc3423f1d345a06631035",
+    "codes/agent/runtime.py": "4cdd1a396bb661b4632fce7fd13c447b24aa408696ab1692641519cc59a74069",
+    "codes/agent/sample_runtime.py": "c5732d76d2fbe73b20a68ac8ff06e9df2d918a8ccc2818a10c4c2f44b00442bd",
+    "codes/agent/submission.py": "694c185dbb47d66ba0545e71a6505a477d4c2e9f02a870c1d0dbaef6699ea8de"
+  },
+  "limitations": [
+    "Two reserved prompts only; does not establish universal determinism or accuracy.",
+    "Auditing adds generation overhead; no routine latency speedup claimed.",
+    "RTX 5060 Laptop profile rejects A30; a target-specific profile needs separate verification.",
+    "Default inference remains autotuned; historical/public artifacts are unchanged."
+  ],
+  "next": [
+    "Run full 30-case development integration with fresh ASR and actual ToolEnv; check geometry coverage, quality and full-sample time.",
+    "Establish a stable 200-case validation baseline before ranking prompt/agent changes.",
+    "Verify offline target Docker/harness on A30."
+  ]
+}

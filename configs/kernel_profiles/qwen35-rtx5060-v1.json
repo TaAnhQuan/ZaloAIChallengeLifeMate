@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "purpose": "experimental fixed inference kernels; not a task prediction cache",
+  "selection": "first audited boot, first canonical key; no label or quality selection",
+  "model_id": "Qwen/Qwen3.5-4B",
+  "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+  "state_sha256": "9145df1bdecf1f529115e8cb073f3c7b13322481a393b2354ed55a88751f0212",
+  "model_config_sha256": "eee66bbc15d1fa7f37a41fc62dcaf4f648995e790449c3676fc6c571bde39f52",
+  "generation_config_sha256": "4e7d2c2310d922c987a712f517d227de10482f30a0e76fd789070f6271ba3a24",
+  "runtime": {
+    "packages": {
+      "torch": "2.7.1+cu128",
+      "transformers": "5.22.1",
+      "bitsandbytes": "0.50.2",
+      "triton": "3.3.1",
+      "flash-linear-attention": "0.6.0",
+      "fla-core": "0.6.0"
+    },
+    "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU",
+    "capability": [
+      12,
+      0
+    ],
+    "cuda": "12.8",
+    "deterministic_algorithms": true,
+    "cudnn_deterministic": true,
+    "cudnn_benchmark": false,
+    "float32_matmul_precision": "highest",
+    "allow_tf32": false,
+    "allow_bf16_reduced_precision_reduction": true,
+    "environment": {
+      "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+      "PYTHONHASHSEED": "0",
+      "FLA_CACHE_MODE": null,
+      "FLA_CACHE_RESULTS": null,
+      "FLA_CONFIG_DIR": null
+    }
+  },
+  "kernels": {
+    "fla.modules.norm.l2norm.l2norm_fwd_kernel": {
+      "options": {
+        "BT": 8,
+        "num_warps": 1,
+        "num_ctas": 1,
+        "num_stages": 3,
+        "num_buffers_warp_spec": 0,
+        "num_consumer_groups": 0,
+        "reg_dec_producer": 0,
+        "reg_inc_consumer": 0
+      },
+      "pre_hook": null
+    },
+    "fla.ops.common.chunk_delta_h.chunk_gated_delta_rule_fwd_kernel_h_blockdim64": {
+      "options": {
+        "BV": 32,
+        "num_warps": 2,
+        "num_ctas": 1,
+        "num_stages": 2,
+        "num_buffers_warp_spec": 0,
+        "num_consumer_groups": 0,
+        "reg_dec_producer": 0,
+        "reg_inc_consumer": 0
+      },
+      "pre_hook": null
+    },
+    "fla.ops.common.chunk_o.chunk_fwd_kernel_o": {
+      "options": {
+        "BK": 32,
+        "BV": 32,
+        "num_warps": 2,
+        "num_ctas": 1,
+        "num_stages": 3,
+        "num_buffers_warp_spec": 0,
+        "num_consumer_groups": 0,
+        "reg_dec_producer": 0,
+        "reg_inc_consumer": 0
+      },
+      "pre_hook": null
+    },
+    "fla.ops.gated_delta_rule.chunk_fwd.chunk_gated_delta_rule_fwd_kkt_solve_kernel": {
+      "options": {
+        "BK": 64,
+        "num_warps": 1,
+        "num_ctas": 1,
+        "num_stages": 3,
+        "num_buffers_warp_spec": 0,
+        "num_consumer_groups": 0,
+        "reg_dec_producer": 0,
+        "reg_inc_consumer": 0
+      },
+      "pre_hook": null
+    },
+    "fla.ops.gated_delta_rule.wy_fast.recompute_w_u_fwd_kernel": {
+      "options": {
+        "num_warps": 4,
+        "num_ctas": 1,
+        "num_stages": 4,
+        "num_buffers_warp_spec": 0,
+        "num_consumer_groups": 0,
+        "reg_dec_producer": 0,
+        "reg_inc_consumer": 0
+      },
+      "pre_hook": null
+    },
+    "fla.ops.utils.cumsum.chunk_local_cumsum_scalar_kernel": {
+      "options": {
+        "num_warps": 4,
+        "num_ctas": 1,
+        "num_stages": 3,
+        "num_buffers_warp_spec": 0,
+        "num_consumer_groups": 0,
+        "reg_dec_producer": 0,
+        "reg_inc_consumer": 0
+      },
+      "pre_hook": null
+    }
+  }
+}

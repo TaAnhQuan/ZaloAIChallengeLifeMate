@@ -47,7 +47,8 @@ Current next steps after ASR update `1810885` are in
 [the revised agent plan](plans/agent/POST_ASR_UPDATE_PLAN.md): frozen validation
 and predicted-call scoring, verified recognition inputs, then a complete sample
 deadline and offline release. The worker now uses the ASR library directly.
-The combined suite now runs 193 tests (192 pass, one optional demo test skipped).
+The combined suite now runs 231 tests in the agent environment (230 pass, one
+optional demo test skipped). Tensor fingerprint tests also skip without PyTorch.
 ASR and agent retain separate Transformers environments; this update does not
 establish an accuracy gain or regenerate the existing public draft.
 
@@ -61,12 +62,23 @@ Fresh recognition is verified for all 200 cases / 651 clips; see
 The [paired 200-case baseline](plans/agent/PAIRED_VALIDATION_BASELINE.md) is now
 complete: local scores **35.96/100 gold** and **15.87/100 fresh ASR**, with strict
 success **49/200** and **24/200**. These establish a baseline, not a design gain.
-Next is the complete sample budget: ten ASR-plus-agent cases exceed 30 seconds.
+An [experimental warm-worker sample runtime](plans/agent/SAMPLE_DEADLINE_RUNTIME.md)
+now accounts for the full sample and bounds model waits while preserving actual
+tool state. It remains unpromoted: the development score regressed, and a probe
+confirmed semantic output variation across worker restarts despite identical
+messages. An [audited fixed-kernel profile](plans/agent/BACKEND_REPEATABILITY.md)
+now produces identical logits/actions across two fresh workers on both probe
+prompts (12 generations). All 30 development cases then ran without profile
+errors and within 30 seconds: local score 12.67/100, strict success 3/30, with
+three model cutoffs. It remains opt-in and laptop-specific; broader restart
+checks, validation and A30 verification precede release. No accuracy gain is claimed.
+Existing public artifacts are unchanged.
 
 ## Setup and tests
 
 Gold replay, history coverage checks, audit-only mode, and unit tests use only
-Python's standard library. Model inference needs the ASR dependencies:
+Python's standard library, apart from optional tensor fingerprint tests requiring
+PyTorch. Model inference needs the ASR dependencies:
 
 ```bash
 python3 -m venv .venv
