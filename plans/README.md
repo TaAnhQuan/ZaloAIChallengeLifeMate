@@ -4,6 +4,8 @@ Plans are grouped by area. Save new plans as `plans/<area>/<TOPIC>.md` and link 
 
 - **Current plan to the Nov 16 freeze:** [`agent/OPEN_WORK_DIVISION.md`](agent/OPEN_WORK_DIVISION.md) — status,
   release decisions awaiting approval (D1–D10), five workstreams with owners and checklists, and the schedule.
+- [`agent/ERROR_ANALYSIS.md`](agent/ERROR_ANALYSIS.md): Nov 9 error analysis of the 200-case baseline — where the
+  points go, label conventions, missed clarifications, ASR no-action, prompt latency; fine-tuning go/no-go evidence.
 - [`agent/SAMPLE_DEADLINE_RUNTIME.md`](agent/SAMPLE_DEADLINE_RUNTIME.md): experimental
   warm-worker sample budget, measured timeout containment, development regression
   and confirmed cross-process output variation; next agent investigation.
