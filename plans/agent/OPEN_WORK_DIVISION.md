@@ -70,7 +70,7 @@ Proposed by the agent member on November 9. Nothing below has been acted on yet;
 | D6 | Deadline budget | **✅ Approved Nov 9:** release uses **`--budget-mode sample`**: 30 s total, 2 s reserve, ASR ≤ 8 s, agent actions stop at 28 s. `legacy` stays diagnostic only. Add a check before each model turn: skip the turn if the time left is less than the predicted prompt-processing time plus a margin. Tune the numbers only from target timings (separate machine); on the laptop keep them fixed for D7 comparisons. Leave `max_calls 8 / max_attempts 12 / max_new_tokens 256` unless D7 error analysis shows they cut samples. | It's the only mode that keeps the full sample inside 30 s. The 12.67 → 10.00 development drop came from non-repeatable boots and wasn't shown to be caused by the budget. |
 | D7 | Quality scope for the last week | **✅ Approved Nov 9 (revised):** (1) error analysis of the 200 validation cases with gold text (~1 day): wrong tool, argument format, missing step, ask vs act, state-hash near-misses. (2) **Fine-tuning go/no-go by Nov 11:** LoRA on Qwen3.5-4B using the gold call sequences of the 1,310 training-pool samples. Go if the errors are mostly systematic agent mistakes. It needs a rented GPU around Nov 11 unless it fits on the laptop, plus `training_code/`. Hard cutoff: drop it if it isn't beating the prompt-based agent on the 200 cases by **Nov 13**. (3) In parallel on the laptop: cheap single-factor prompt/guard fixes, each scored on all 200 cases with the fixed profile. (4) Code freeze **Nov 14**. Revisit if a portal score (D8) shows the local scorer is far off. | SLM leaderboard on Nov 9: rank 1 99.22, rank 10 95.00, rank 50 75.19, rank 100 64.70. Our local scores: 35.96 with gold text, 15.87 with fresh ASR. Small models clearly reach 95+, so the gap is mostly agent decisions; prompt tweaks alone won't close it. |
 | D8 | Public score | **Deferred to TaAnhQuan (Nov 9, minhnk7).** Whether and when to upload public test results is the teammate's call. Proposal for them: upload public draft v1 (634 rows, SHA-256 `abacb556…`) to calibrate the local scorer, if not already done after the Nov 4 test run. Then upload v2 from `predict.py --release` once D3 exists, and after each D7 change. Public scores are for reference only; the final ranking uses private test. | No organizer score is recorded yet. v1 already exists, so uploading costs nothing. |
-| D9 | Owners | **A, B, C:** minhnk7 (agent). **D:** TaAnhQuan (ASR). **E:** both. | Matches `POST_ASR_UPDATE_PLAN.md` and the commit history. |
+| D9 | Owners | **✅ Decided Nov 9 (by minhnk7):** **A, B, C:** minhnk7. **D, E:** TaAnhQuan (E includes all portal uploads, checksums, sign-off and the final Docker upload). Open suggestion: hand the Dockerfile, offline build and organizer-command test from A to TaAnhQuan. | C grew with D7; D is comparatively small. |
 | D10 | Integration | **Push `agent/sample-deadline` and open a PR into `main`** once D1–D9 are settled, so both members work from one plan. | `main` doesn't have the runtime the release depends on. |
 
 ## Dependencies between workstreams
@@ -84,7 +84,7 @@ Proposed by the agent member on November 9. Nothing below has been acted on yet;
 - Rules in `CLAUDE.md` apply to every task: no gold text in prompts, no direct `state.json` access, fresh output
   directories, and validation IDs stay out of prompts, examples and tuning.
 
-## A. Release and packaging (owner: minhnk7, proposed)
+## A. Release and packaging (owner: minhnk7)
 
 | Done | Task | Where |
 |---|---|---|
@@ -99,7 +99,7 @@ Proposed by the agent member on November 9. Nothing below has been acted on yet;
 | [ ] | Solution `README` and `training_code/README.md` (no training: state that and how the demonstrations were selected) | guide §6 |
 | [ ] | Offline test with the exact organizer commands: `--network none`, read-only `/data`, fresh `/result`, notebook run, `jupyter_submission.jsonl` scores the same as `submission.jsonl` | new script + README note |
 
-## B. Time budget (owner: minhnk7, proposed)
+## B. Time budget (owner: minhnk7)
 
 | Done | Task | Where |
 |---|---|---|
@@ -112,7 +112,7 @@ Proposed by the agent member on November 9. Nothing below has been acted on yet;
 Reference: on the laptop with NF4 and the fixed profile, 30 development cases had a median of 14.5 s, p95 of 28.0 s, and 3
 model cutoffs. On the public draft (old batch path), 20 of 634 rows exceeded 30 s.
 
-## C. Quality and reproducibility of the agent (owner: minhnk7, proposed)
+## C. Quality and reproducibility of the agent (owner: minhnk7)
 
 | Done | Task | Where |
 |---|---|---|
@@ -124,7 +124,7 @@ model cutoffs. On the public draft (old batch path), 20 of 634 rows exceeded 30 
 | [ ] | At most two single-factor fixes for the top failure classes (D7), each scored on all 200 cases | [prompts.py](../../codes/agent/prompts.py), [guards.py](../../codes/agent/guards.py), [constraints.py](../../codes/agent/constraints.py), [demonstrations.py](../../codes/agent/demonstrations.py) |
 | [ ] | Capture and verify a target-GPU kernel profile at the chosen precision (D4, D5) | `codes/evaluation/capture_kernel_profile.py` |
 
-## D. ASR (owner: TaAnhQuan, proposed)
+## D. ASR (owner: TaAnhQuan)
 
 | Done | Task | Where |
 |---|---|---|
@@ -133,7 +133,7 @@ model cutoffs. On the public draft (old batch path), 20 of 634 rows exceeded 30 
 | [ ] | Record the exact PhoWhisper-small parameter count (the report uses about 0.24B) | `ASR.settings()` in [codes/zaic_asr/model.py](../../codes/zaic_asr/model.py) and `configs/mvp.json` |
 | [ ] | Expose the resolved HF revision in `ASR.settings()` so the agent worker stops reading the private `_pipe` | `POST_ASR_UPDATE_PLAN.md`, "Boundary and follow-ups" |
 
-## E. Submission and sign-off (owner: both, proposed)
+## E. Submission and sign-off (owner: TaAnhQuan)
 
 | Done | Task |
 |---|---|
