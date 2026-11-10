@@ -1,0 +1,10 @@
+# Docker build context: only what the image needs (the repository holds tens of GB of data, caches and reports).
+*
+!codes
+!configs
+!docker
+!training_code
+!saved_models
+**/__pycache__
+**/*.pyc
+saved_models/**/.cache

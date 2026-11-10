@@ -1,0 +1,10 @@
+﻿# DRAFT: minimal pins for the ASR environment (versions taken from .runtime/asr-venv on the dev machine, 2026-11-09).
+# Only what codes/zaic_asr and codes/agent/asr_server import: torch, transformers, numpy, scipy (+ their runtime deps).
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.7.1+cu128
+transformers==4.57.1
+huggingface_hub==0.36.2
+tokenizers==0.22.2
+safetensors==0.8.0
+numpy==2.5.4
+scipy==1.18.1

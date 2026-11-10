@@ -1,4 +1,4 @@
-"""zaic_asr: the ASR library for ZAC 2026 (vinai/PhoWhisper-small). Audio paths in, text out.
+"""zaic_asr: the ASR library for ZAC 2026 (vinai/PhoWhisper-medium). Audio paths in, text out.
 
     from codes.zaic_asr import ASR
     asr = ASR(offline=True)                            # the model loads on the first call

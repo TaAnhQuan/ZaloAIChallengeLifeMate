@@ -1,6 +1,6 @@
 # zaic_asr
 
-PhoWhisper-small inference for LifeMate. Run from the repository root; install
+PhoWhisper-medium inference for LifeMate. Run from the repository root; install
 the `asr` optional dependencies in `pyproject.toml` first (pinned stack:
 `transformers==4.57.1`, `huggingface_hub==0.36.2`, `torch>=2.7`, scipy).
 
@@ -26,7 +26,7 @@ asr.settings()                      # dict for a run manifest
 
 | Topic | Behavior |
 |---|---|
-| Model | `vinai/PhoWhisper-small`, revision pinned to `REVISION` (`config.py`) for hub ids; a local folder is used as is and logged (`revision` ignored) |
+| Model | `vinai/PhoWhisper-medium`, revision pinned to `REVISION` (`config.py`) for hub ids; a local folder is used as is and logged (`revision` ignored) |
 | Decoding | greedy, Vietnamese, fp16 on CUDA / fp32 on CPU; raw text is returned unchanged |
 | Offline | `offline=True` sets `HF_HUB_OFFLINE` when the model loads (set it, or export it, before anything else imports `transformers`). The library does not read mirror/endpoint variables |
 | Threads | One `ASR` can be shared by many threads. The model loads once, batches run one at a time on it (threads wait; the GPU serializes anyway), audio decoding and cache hits do not wait |

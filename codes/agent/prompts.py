@@ -44,7 +44,7 @@ def compact(value) -> str:
     return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
 
 
-def build_messages(request, protocol="grounded", *, demonstrations=None) -> list[dict]:
+def build_messages(request, protocol="grounded", *, demonstrations=None, number_hints=False) -> list[dict]:
     if protocol not in PROTOCOLS:
         raise ValueError(f"unknown agent protocol: {protocol}")
     if protocol == "legacy":
@@ -68,7 +68,12 @@ def build_messages(request, protocol="grounded", *, demonstrations=None) -> list
                  + "\nSCHEMAS\n" + compact(payload["tools"])}]
     for turn in payload["history"]:
         messages.append({"role": turn["role"], "content": "HISTORY (already applied)\n" + compact(turn)})
-    messages.append({"role": "user", "content": "CURRENT_REQUEST\n" + payload["request_text"]})
+    current = "CURRENT_REQUEST\n" + payload["request_text"]
+    if number_hints:                                    # optional, default off (codes/vi_text/hints.py)
+        from codes.vi_text.hints import number_hints as hint_block
+        hint = hint_block(payload["request_text"])
+        current += ("\n\n" + hint) if hint else ""
+    messages.append({"role": "user", "content": current})
     return messages
 
 

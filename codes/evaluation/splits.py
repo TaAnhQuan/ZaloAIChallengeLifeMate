@@ -177,8 +177,8 @@ def main(argv=None):
         parser.error("choose a new split directory outside organizer data")
     source, catalog_source = data / "train/train.jsonl", data / "train/train_tools_catalog.json"
     records = [json.loads(s) for s in source.read_text(encoding="utf-8-sig").splitlines() if s.strip()]
-    catalog = json.loads(catalog_source.read_text())
-    suite, demos = json.loads(args.development_suite.read_text()), json.loads(args.demonstrations.read_text())
+    catalog = json.loads(catalog_source.read_text(encoding="utf-8"))
+    suite, demos = json.loads(args.development_suite.read_text(encoding="utf-8")), json.loads(args.demonstrations.read_text(encoding="utf-8"))
     digest = sha(source)
     if suite["dataset_sha256"] != digest or demos["dataset_sha256"] != digest or demos["catalog_sha256"] != sha(catalog_source):
         parser.error("development/example dataset or catalog provenance differs")
@@ -190,7 +190,7 @@ def main(argv=None):
         "development_suite_sha256": sha(args.development_suite), "demonstrations_sha256": sha(args.demonstrations),
         "audio_fingerprints_sha256": hashlib.sha256(encoded(fingerprints)).hexdigest(),
         "creator_sha256": sha(Path(__file__)),
-        "kit_version": (data / "VERSION").read_text().strip() if (data / "VERSION").is_file() else None}
+        "kit_version": (data / "VERSION").read_text(encoding="utf-8").strip() if (data / "VERSION").is_file() else None}
     manifest = save_partitions(output, parts, stats, provenance)
     print(json.dumps({"output_dir": str(output), **manifest["counts"], "n_clips": stats["n_clips"],
                       "shared_hashes_across_samples": stats["shared_hashes_across_samples"]}, indent=2))

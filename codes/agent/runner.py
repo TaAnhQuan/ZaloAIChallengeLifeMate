@@ -51,7 +51,7 @@ class ExecutionResult:
 def run_sample(sample_id: str, request: AgentRequest, *, env_factory, backend,
                limits: Limits = Limits(), release: bool = True, clock=time.monotonic,
                protocol: str = "grounded", guard_mode: str = "off",
-               demonstrations=None) -> ExecutionResult:
+               demonstrations=None, number_hints: bool = False) -> ExecutionResult:
     """Call env_factory exactly once; export only that environment's actual state.
 
     env_factory is a zero-argument closure binding split/id/root. backend exposes
@@ -71,7 +71,7 @@ def run_sample(sample_id: str, request: AgentRequest, *, env_factory, backend,
     trace, attempts, calls = [], 0, 0
     env, error, submission = None, None, None
     reason = "attempt_limit"
-    messages = build_messages(request, protocol, demonstrations=demonstrations)
+    messages = build_messages(request, protocol, demonstrations=demonstrations, number_hints=number_hints)
     allowed = {tool["name"] for tool in request.tools}
     guard = ActionGuard(request) if guard_mode != "off" else None
     try:

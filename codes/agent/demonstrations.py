@@ -135,11 +135,11 @@ def main(argv=None):
         parser.error("choose a new output outside organizer data")
     source = args.data_root / "train/train.jsonl"
     catalog_source = args.data_root / "train/train_tools_catalog.json"
-    suite = json.loads(args.exclude_suite.read_text())
+    suite = json.loads(args.exclude_suite.read_text(encoding="utf-8"))
     if suite["dataset_sha256"] != sha(source):
         parser.error("exclusion suite dataset provenance differs")
-    document = prepare_examples([json.loads(s) for s in source.read_text().splitlines() if s.strip()],
-                                json.loads(catalog_source.read_text()), args.source_ids,
+    document = prepare_examples([json.loads(s) for s in source.read_text(encoding="utf-8").splitlines() if s.strip()],
+                                json.loads(catalog_source.read_text(encoding="utf-8")), args.source_ids,
                                 excluded_ids=set(suite["ids"]), split="train")
     document.update(dataset_sha256=sha(source), catalog_sha256=sha(catalog_source),
                     excluded_suite_sha256=sha(args.exclude_suite),

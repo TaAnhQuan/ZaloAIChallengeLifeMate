@@ -1,4 +1,4 @@
-"""Speech recognition with vinai/PhoWhisper-small (Hugging Face `transformers` pipeline)."""
+"""Speech recognition with vinai/PhoWhisper-medium (Hugging Face `transformers` pipeline)."""
 from __future__ import annotations
 
 import json

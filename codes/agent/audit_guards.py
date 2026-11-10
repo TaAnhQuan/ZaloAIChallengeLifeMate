@@ -43,8 +43,8 @@ def main(argv=None):
         parser.error("reports must be outside organizer data")
     source = data / "train/train.jsonl"
     catalog_source = data / "train/train_tools_catalog.json"
-    records = [json.loads(line) for line in source.read_text().splitlines() if line.strip()]
-    catalog = json.loads(catalog_source.read_text())
+    records = [json.loads(line) for line in source.read_text(encoding="utf-8").splitlines() if line.strip()]
+    catalog = json.loads(catalog_source.read_text(encoding="utf-8"))
     rows = [audit_record(record, catalog) for record in records]
     summary = {"scope": "train gold-trace compatibility; not agent accuracy",
                "n_samples": len(rows), "n_references": sum(r["references"] for r in rows),
@@ -54,8 +54,8 @@ def main(argv=None):
                "records_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
                "catalog_sha256": hashlib.sha256(catalog_source.read_bytes()).hexdigest()}
     output.mkdir(parents=True, exist_ok=True)
-    (output / "samples.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
-    (output / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n")
+    (output / "samples.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+    (output / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     return 1 if summary["blocked_successful_gold_calls"] else 0
 
