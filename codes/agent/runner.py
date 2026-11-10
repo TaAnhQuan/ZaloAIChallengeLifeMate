@@ -79,7 +79,7 @@ def run_sample(sample_id: str, request: AgentRequest, *, env_factory, backend,
     allowed = {tool["name"] for tool in request.tools}
     guard = ActionGuard(request) if guard_mode != "off" else None
     kinds = {tool.get("name"): tool.get("kind") for tool in request.tools}
-    clarify = clarification_policy.session() if clarification_policy is not None else None
+    clarify = clarification_policy.session(request.request_text) if clarification_policy is not None else None
     try:
         env = env_factory()
         while attempts < limits.max_attempts:

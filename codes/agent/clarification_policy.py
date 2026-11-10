@@ -10,12 +10,18 @@ action to `check`. If the write uses an ambiguous contact (its id, email or phon
 from that search), `check` returns the `sys.ask_missing_info` arguments to call
 instead, naming the write tool and the argument that referenced the contact. No
 labels are read here.
+
+Optional `request_name_resolves` (v1.1, Nov 10): if the request text names exactly
+one of the listed contacts (whole-word match), the search counts as resolved.
+Training pool, ambiguous searches only: request names exactly one candidate ->
+gold acts 9, asks 1; names two or more -> asks 59, acts 5.
 """
 from __future__ import annotations
 
 import hashlib
 import json
 from pathlib import Path
+import re
 import unicodedata
 
 
@@ -24,6 +30,15 @@ POLICY_VERSION = 1
 
 def _norm(value) -> str:
     return unicodedata.normalize("NFC", str(value)).casefold().strip()
+
+
+def names_in_text(names, text) -> int:
+    """Count the listed contacts (not distinct names) whose name occurs in text as whole words.
+
+    Two contacts both named "Lan" count as two, so naming "Lan" stays ambiguous.
+    """
+    text = _norm(text or "")
+    return sum(1 for n in map(_norm, names) if n and re.search(r"(?<!\w)" + re.escape(n) + r"(?!\w)", text))
 
 
 class ClarificationPolicy:
@@ -37,21 +52,23 @@ class ClarificationPolicy:
         self.query_key = rule.get("query_key", "query")
         self.name_field = rule.get("name_field", "name")
         self.value_fields = tuple(rule.get("value_fields", ("id", "email", "phone")))
+        self.request_name_resolves = rule.get("request_name_resolves", False) is True
         self.sha256 = hashlib.sha256(json.dumps(document, sort_keys=True).encode()).hexdigest()
 
     @classmethod
     def load(cls, path) -> "ClarificationPolicy":
         return cls(json.loads(Path(path).read_text(encoding="utf-8")))
 
-    def session(self) -> "ClarificationSession":
-        return ClarificationSession(self)
+    def session(self, request_text: str | None = None) -> "ClarificationSession":
+        return ClarificationSession(self, request_text)
 
 
 class ClarificationSession:
     """Per-sample state; create one per ToolEnv."""
 
-    def __init__(self, policy: ClarificationPolicy):
+    def __init__(self, policy: ClarificationPolicy, request_text: str | None = None):
         self.policy = policy
+        self.request_text = request_text
         self.ambiguous: set[str] = set()
 
     def _values(self, contact) -> set[str]:
@@ -66,7 +83,10 @@ class ClarificationSession:
         query = arguments.get(self.policy.query_key) if isinstance(arguments, dict) else None
         exact = sum(_norm(c.get(self.policy.name_field)) == _norm(query)
                     for c in contacts if isinstance(c, dict)) if query else 0
-        if len(contacts) >= 2 and exact != 1:
+        named = (names_in_text([c.get(self.policy.name_field) for c in contacts if isinstance(c, dict)],
+                               self.request_text)
+                 if self.policy.request_name_resolves else 0)
+        if len(contacts) >= 2 and exact != 1 and named != 1:
             self.ambiguous |= values
         else:
             # A narrower or exact lookup resolves these contacts.

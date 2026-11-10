@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "purpose": "ask for the contact instead of guessing when contacts.search is ambiguous; derived from training-pool gold only; v1.1 also treats the search as resolved when the request names exactly one listed contact",
+  "contact_ambiguity": {
+    "search_tool": "contacts.search",
+    "query_key": "query",
+    "name_field": "name",
+    "value_fields": [
+      "id",
+      "email",
+      "phone"
+    ],
+    "request_name_resolves": true
+  },
+  "evidence": {
+    "source": "splits/train_ids.json (1,310 training-pool records), Nov 9 2026",
+    "search_returned_2plus_and_exact_name_matches_not_1": {
+      "next_was_ask": 56,
+      "next_used_listed_contact": 1
+    },
+    "search_returned_2plus_and_exactly_one_exact_name_match": {
+      "next_was_ask": 0,
+      "next_used_listed_contact": 5
+    },
+    "ask_forms": {
+      "phone.call[contact_id]": 34,
+      "sms.send[contact_id]": 23,
+      "email.create_draft[to]": 3,
+      "ewallet.transfer[contact_id]": 2,
+      "contacts.update[contact_id]": 1
+    },
+    "v1_1_ambiguous_searches_by_contacts_named_in_request": {
+      "method": "whole-word match of each listed contact name in the gold request text (audio_text), training pool only",
+      "exactly_one": {
+        "next_was_ask": 1,
+        "next_used_contact_or_other_action": 9,
+        "no_next_call": 3
+      },
+      "two_or_more": {
+        "next_was_ask": 59,
+        "next_used_contact_or_other_action": 5
+      },
+      "none": {
+        "next_was_ask": 3,
+        "next_used_contact_or_other_action": 1
+      }
+    }
+  }
+}
