@@ -47,6 +47,20 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(drop, {"r.create": ["repeat"]})  # time used in 9/10; rare.tool below min_calls
         self.assertEqual(evidence[0]["gold_calls"], 10)
 
+    def test_read_tools_use_their_own_threshold(self):
+        catalog = {"apps": [{"tools": [
+            {"name": "cal.list", "kind": "read", "parameters": {"properties": {"date": {}}, "required": []}},
+            {"name": "cal.create", "kind": "write", "parameters": {"properties": {"note": {}}, "required": []}}]}]}
+        # Each key is used in 2 of 10 calls: below the read threshold, above the write threshold.
+        records = [{"id": f"p{i}", "label": {"tool_calls": [
+            {"name": "cal.list", "arguments": {"date": "d"} if i < 2 else {}},
+            {"name": "cal.create", "arguments": {"note": "n"} if i < 2 else {}}]}} for i in range(10)]
+        pool = {f"p{i}" for i in range(10)}
+        drop, _ = build(records, pool, catalog, max_rate=0.05, min_calls=10, read_max_rate=0.3)
+        self.assertEqual(drop, {"cal.list": ["date"]})
+        drop, _ = build(records, pool, catalog, max_rate=0.05, min_calls=10)
+        self.assertEqual(drop, {})
+
 
 class ControllerTests(unittest.TestCase):
     def setUp(self):

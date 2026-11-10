@@ -1,0 +1,278 @@
+{
+  "version": 1,
+  "purpose": "drop optional arguments the label convention almost never uses; built from training-pool gold only",
+  "rule": {
+    "max_rate": 0.05,
+    "min_calls": 10,
+    "never_required_keys": true,
+    "read_max_rate": 0.3
+  },
+  "provenance": {
+    "dataset_sha256": "24c42c79fbe8db932fe9817d041c0d0ca422ac8177b413cc1be0cda1fd8941a8",
+    "catalog_sha256": "a994984bb580d7e0d60166641858901d428549682ba3614dbf9269037a33cce0",
+    "pool_sha256": "26f3c0e738cf2f1035fe42b56a40ca60739fbceec8729053e96f150bdab6193a",
+    "pool_size": 1310
+  },
+  "drop": {
+    "alarm.create": [
+      "label",
+      "repeat"
+    ],
+    "appliances.list": [
+      "type"
+    ],
+    "banking.transfer": [
+      "note"
+    ],
+    "bill_payment.list_bills": [
+      "type"
+    ],
+    "calendar.create_event": [
+      "attendees"
+    ],
+    "calendar.list_events": [
+      "date_from",
+      "date_to"
+    ],
+    "calendar.update_event": [
+      "location",
+      "title"
+    ],
+    "chat_ott.read_chat": [
+      "limit"
+    ],
+    "email.create_draft": [
+      "cc"
+    ],
+    "ewallet.transfer": [
+      "phone"
+    ],
+    "flights.book": [
+      "seat_class"
+    ],
+    "food_delivery.order_history": [
+      "limit"
+    ],
+    "food_delivery.place_order": [
+      "address",
+      "payment"
+    ],
+    "home_security.list_alerts": [
+      "since"
+    ],
+    "music.play": [
+      "device"
+    ],
+    "reminders.create": [
+      "repeat"
+    ],
+    "ride_hailing.book": [
+      "payment"
+    ],
+    "smart_home.get_status": [
+      "floor",
+      "room",
+      "type"
+    ],
+    "smart_home.light_set": [
+      "color"
+    ],
+    "sms.send": [
+      "phone_number"
+    ],
+    "tasks.add": [
+      "priority"
+    ],
+    "tasks.list": [
+      "status"
+    ],
+    "weather.get_current": [
+      "location"
+    ],
+    "weather.get_forecast": [
+      "location"
+    ]
+  },
+  "evidence": [
+    {
+      "tool": "alarm.create",
+      "key": "label",
+      "gold_calls_with_key": 1,
+      "gold_calls": 67
+    },
+    {
+      "tool": "alarm.create",
+      "key": "repeat",
+      "gold_calls_with_key": 0,
+      "gold_calls": 67
+    },
+    {
+      "tool": "appliances.list",
+      "key": "type",
+      "gold_calls_with_key": 1,
+      "gold_calls": 17
+    },
+    {
+      "tool": "banking.transfer",
+      "key": "note",
+      "gold_calls_with_key": 0,
+      "gold_calls": 74
+    },
+    {
+      "tool": "bill_payment.list_bills",
+      "key": "type",
+      "gold_calls_with_key": 0,
+      "gold_calls": 99
+    },
+    {
+      "tool": "calendar.create_event",
+      "key": "attendees",
+      "gold_calls_with_key": 0,
+      "gold_calls": 35
+    },
+    {
+      "tool": "calendar.list_events",
+      "key": "date_from",
+      "gold_calls_with_key": 14,
+      "gold_calls": 88
+    },
+    {
+      "tool": "calendar.list_events",
+      "key": "date_to",
+      "gold_calls_with_key": 14,
+      "gold_calls": 88
+    },
+    {
+      "tool": "calendar.update_event",
+      "key": "location",
+      "gold_calls_with_key": 1,
+      "gold_calls": 33
+    },
+    {
+      "tool": "calendar.update_event",
+      "key": "title",
+      "gold_calls_with_key": 0,
+      "gold_calls": 33
+    },
+    {
+      "tool": "chat_ott.read_chat",
+      "key": "limit",
+      "gold_calls_with_key": 0,
+      "gold_calls": 11
+    },
+    {
+      "tool": "email.create_draft",
+      "key": "cc",
+      "gold_calls_with_key": 0,
+      "gold_calls": 20
+    },
+    {
+      "tool": "ewallet.transfer",
+      "key": "phone",
+      "gold_calls_with_key": 0,
+      "gold_calls": 29
+    },
+    {
+      "tool": "flights.book",
+      "key": "seat_class",
+      "gold_calls_with_key": 0,
+      "gold_calls": 17
+    },
+    {
+      "tool": "food_delivery.order_history",
+      "key": "limit",
+      "gold_calls_with_key": 0,
+      "gold_calls": 11
+    },
+    {
+      "tool": "food_delivery.place_order",
+      "key": "address",
+      "gold_calls_with_key": 0,
+      "gold_calls": 22
+    },
+    {
+      "tool": "food_delivery.place_order",
+      "key": "payment",
+      "gold_calls_with_key": 1,
+      "gold_calls": 22
+    },
+    {
+      "tool": "home_security.list_alerts",
+      "key": "since",
+      "gold_calls_with_key": 1,
+      "gold_calls": 20
+    },
+    {
+      "tool": "music.play",
+      "key": "device",
+      "gold_calls_with_key": 0,
+      "gold_calls": 12
+    },
+    {
+      "tool": "reminders.create",
+      "key": "repeat",
+      "gold_calls_with_key": 0,
+      "gold_calls": 88
+    },
+    {
+      "tool": "ride_hailing.book",
+      "key": "payment",
+      "gold_calls_with_key": 1,
+      "gold_calls": 35
+    },
+    {
+      "tool": "smart_home.get_status",
+      "key": "floor",
+      "gold_calls_with_key": 2,
+      "gold_calls": 92
+    },
+    {
+      "tool": "smart_home.get_status",
+      "key": "room",
+      "gold_calls_with_key": 6,
+      "gold_calls": 92
+    },
+    {
+      "tool": "smart_home.get_status",
+      "key": "type",
+      "gold_calls_with_key": 4,
+      "gold_calls": 92
+    },
+    {
+      "tool": "smart_home.light_set",
+      "key": "color",
+      "gold_calls_with_key": 0,
+      "gold_calls": 111
+    },
+    {
+      "tool": "sms.send",
+      "key": "phone_number",
+      "gold_calls_with_key": 3,
+      "gold_calls": 67
+    },
+    {
+      "tool": "tasks.add",
+      "key": "priority",
+      "gold_calls_with_key": 1,
+      "gold_calls": 33
+    },
+    {
+      "tool": "tasks.list",
+      "key": "status",
+      "gold_calls_with_key": 0,
+      "gold_calls": 13
+    },
+    {
+      "tool": "weather.get_current",
+      "key": "location",
+      "gold_calls_with_key": 2,
+      "gold_calls": 13
+    },
+    {
+      "tool": "weather.get_forecast",
+      "key": "location",
+      "gold_calls_with_key": 6,
+      "gold_calls": 53
+    }
+  ]
+}
