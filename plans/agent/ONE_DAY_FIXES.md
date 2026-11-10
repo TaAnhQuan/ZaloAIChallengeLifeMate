@@ -22,7 +22,10 @@ Reaching 70+ would need multi-day work: fine-tuning on the training trajectories
 
 ## Plan for today (in order; GPU runs are serial, about 50 min each)
 
-- [ ] **1. Argument policy v2: drop lookup filters gold usually omits.**
+- [x] **1. Argument policy v2: drop lookup filters gold usually omits.** **Result: 40.77 → 42.11 (+1.34).** The new
+  drops fired in 29 samples; 15 changed score (11 up, 4 down), and no other sample changed. The 4 losses are the
+  minority cases where gold does pass the filter (e.g. `calendar.list_events` with a date). Matched calls 230 → 246,
+  strict successes 53 → 57. Run: `reports/policy-ab-v1/gold-argv2-clarify`.
   - For read tools only, drop optional keys gold includes in < 30% of training-pool calls. Reads can't change app
     state, so this can't break a state hash.
   - It adds 7 keys: `calendar.list_events.date_from/date_to` (14/88), `smart_home.get_status.room` (6/92),
@@ -30,7 +33,16 @@ Reaching 70+ would need multi-day work: fine-tuning on the training trajectories
     (1/20), `appliances.list.type` (1/17).
   - Writes keep the v1 rule (< 5%).
   - These keys account for 28 of the 42 remaining extra-argument errors. Expected gain: +2 to +4.
-- [ ] **2. Kernel profile v2 tuned on a long prompt.**
+- [x] **2. ~~Kernel profile v2 tuned on a long prompt.~~ Replaced: the cause was GPU memory, not kernel settings.**
+  A profile captured after a 10k-token neutral prefill was just as slow (19.8 s at 10k tokens). Logging memory showed
+  the real cause. With the profile, PyTorch's caching allocator fragments as prompt lengths vary: reserved memory
+  reached the 8 GB card's limit at ~8.6k tokens (7.9 GiB reserved, only 4.5 GiB in use). Windows then spills GPU
+  memory to system RAM and prefill slows 4–7×. `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` fixes it with
+  profile v1: 10k tokens 21.3 s → 3.6 s, reserved 4.6 GiB. It changes allocation only, not kernel arithmetic, so
+  D5 repeatability holds. The backend now sets it by default and records it in provenance. This is a laptop
+  artifact (the 24–32 GB target GPUs have headroom), but it inflated every local deadline count so far. The
+  long-prompt capture tool was removed.
+  - Original plan (kept for the record):
   - Warm up on a long neutral prompt (~10k tokens) first, then capture the profile, so the pinned settings suit long
     prompts. Keep the fixed-profile repeatability from D5.
   - Prefill probe (synthetic tokens): profile v1 takes 18 s at 10k tokens, against 3.6 s when tuned. Without any

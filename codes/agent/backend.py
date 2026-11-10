@@ -26,6 +26,10 @@ class TransformersBackend:
         os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
         os.environ.setdefault("TORCHINDUCTOR_COMPILE_THREADS", "1")
         os.environ.setdefault("TORCH_COMPILE_DISABLE", "1")
+        # Without this, the caching allocator fragments as prompt lengths vary: on the 8 GB laptop
+        # reserved memory reached the card's limit at ~8.6k tokens and prefill slowed 4-7x
+        # (plans/agent/ONE_DAY_FIXES.md). Allocation only; kernel arithmetic is unchanged.
+        os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
         import torch
         import transformers
         from transformers import AutoTokenizer, AutoModelForCausalLM, BitsAndBytesConfig
@@ -75,6 +79,7 @@ class TransformersBackend:
                            "compute_dtype": "bfloat16", "seed": 0, "do_sample": False,
                            "sdpa_backend": "FLASH_ATTENTION only", "disable_compile": True,
                            "enable_thinking": False, "context_limit": context_limit,
+                           "cuda_alloc_conf": os.environ.get("PYTORCH_CUDA_ALLOC_CONF"),
                            "constrain_json": constrain_json,
                            "model_eos_token_id": self.model.generation_config.eos_token_id,
                            "tokenizer_eos_token_id": self.tokenizer.eos_token_id,
