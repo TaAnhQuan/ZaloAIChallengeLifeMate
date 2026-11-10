@@ -60,11 +60,32 @@ Reaching 70+ would need multi-day work: fine-tuning on the training trajectories
   training-pool evidence supports it (request names exactly one candidate → gold acts 9, asks 1).
   Run: `reports/policy-ab-v1/gold-argv2-clarify11-alloc`. Original description: Treat a multi-result contact search as resolved when the request text contains
   exactly one candidate's full name. Check against the training-pool evidence (56 asks, 1 act) first. Small (~+0.5).
-- [ ] **4. Final measurement on fresh ASR text** with everything enabled. This is the number that predicts the real
+- [x] **4. Final measurement on fresh ASR text.** **Result: 15.87 → 18.49 (+2.62).** The final configuration is
+  argument policy v2, clarification policy v1.1, kernel profile v1 and expandable segments. On gold text the same
+  configuration scores 43.79, so ASR now costs 25.3 points: 39 samples are fully right on gold text but not on ASR
+  text, against 4 the other way round. ASR + agent time: median 9.7 s, p95 29.0 s, max 30.1 s; 197/200 within 30 s
+  (laptop, excludes startup). The 15.87 baseline used the older setup, so this compares all of today's changes
+  together. Run: `reports/policy-ab-v1/asr-argv2-clarify11-alloc`. Original description: with everything enabled. This is the number that predicts the real
   submission.
-- [ ] **5. Record results** here and in `ERROR_ANALYSIS.md`, and commit. Push only when asked.
+- [x] **5. Record results** here and in `ERROR_ANALYSIS.md`, and commit. Push only when asked.
 
 Expected end of day: about 46–50 on gold text and roughly 22–28 on ASR text. These are estimates, not measurements.
+
+## End-of-day summary (200 validation cases, local approximate score)
+
+| Configuration | Gold text | ASR text |
+|---|---|---|
+| Nov 9 baseline | 35.61 | 15.87 |
+| + argument policy v1 | 38.81 | |
+| + clarification policy v1 | 40.77 | |
+| + argument policy v2 (lookup filters) | 42.11 | |
+| + expandable CUDA segments (memory fix) | 43.79 | |
+| + clarification policy v1.1 (final) | 43.79 | **18.49** |
+
+**Where the remaining points go.** On gold text, wrong arguments cost 27.9 points: mostly time arithmetic
+(`reminders.create.time`), paraphrased free text and unresolved places. Missed clarifications cost 6.5, missing calls
+5.6, extra writes 5.3. **The biggest single loss in the real pipeline is ASR (25.3 points)**, which is TaAnhQuan's
+workstream. Agent-side gains on gold text only partly carry over to ASR text.
 
 ## Not today
 
