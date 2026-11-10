@@ -42,6 +42,10 @@ Reaching 70+ would need multi-day work: fine-tuning on the training trajectories
   D5 repeatability holds. The backend now sets it by default and records it in provenance. This is a laptop
   artifact (the 24–32 GB target GPUs have headroom), but it inflated every local deadline count so far. The
   long-prompt capture tool was removed.
+  **Result (step 1 settings + allocator fix): 42.11 → 43.79 (+1.68).** All 5 changed samples were previous
+  deadline cases and all went up; the other 168 were identical. Deadlines 32 → 23, max latency 63.1 s → 30.4 s,
+  median 13.5 s → 12.9 s. The 21 samples still hitting the deadline need more turns than 28 s allows (3–4 s/turn),
+  so further gains need faster turns (prefix reuse, `causal_conv1d`). Run: `reports/policy-ab-v1/gold-argv2-clarify-alloc`.
   - Original plan (kept for the record):
   - Warm up on a long neutral prompt (~10k tokens) first, then capture the profile, so the pinned settings suit long
     prompts. Keep the fixed-profile repeatability from D5.
