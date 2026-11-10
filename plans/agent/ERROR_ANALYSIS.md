@@ -1,4 +1,4 @@
-# Error analysis of the 200-case validation baseline — November 9, 2026
+uesn# Error analysis of the 200-case validation baseline — November 9, 2026
 
 Step 1 of decision D7 in [`OPEN_WORK_DIVISION.md`](OPEN_WORK_DIVISION.md). It feeds the fine-tuning go/no-go due Nov 11.
 
@@ -175,3 +175,48 @@ the prompt-based fallback.
    rely on model arithmetic.
 
 **Not addressed here:** ASR quality (workstream D, TaAnhQuan).
+
+## Results of the cheap fixes (gold text, 200 validation cases, fixed kernel profile, `PYTHONHASHSEED=0`)
+
+Runs in `reports/policy-ab-v1/`; reports built with `codes.evaluation.benchmark_report`.
+
+| Arm | Local score | Matched calls | State match | Strict success | Completed |
+|---|---|---|---|---|---|
+| Baseline (same settings, rerun) | 35.61 | 190 / 443 | 103 | 48 | 165 |
+| + argument policy v1 | **38.81 (+3.21)** | 226 / 443 | 106 | 51 | 170 |
+| + argument and clarification policy v1 | **40.77 (+1.96 more)** | 230 / 443 | 110 | 53 | 170 |
+
+**Argument policy v1** (`configs/argument_policy_v1.json`, built from the training pool only):
+- It fired 64 times in 52 samples and every reduced call passed `env.validate`. The most frequent drops were
+  `reminders.create.repeat` (21), `bill_payment.list_bills.type` (15) and `tasks.add.priority` (6).
+- Of the 52 touched samples, 11 changed score: 10 up and 1 down, net +2.71 points. The other 41 were unchanged,
+  usually because a different error still fails them.
+- One untouched sample changed by +0.5 points. That is run-to-run timing noise, not the policy.
+- **The one regression** was a `flights.book` write: dropping `seat_class` changed the booked state, so the state hash
+  failed. Dropping keys from write tools can change state even when gold usually omits them. If the policy is
+  revised, re-derive it from the training pool (e.g. restrict write-tool drops to keys whose omission leaves the
+  state hash unchanged in gold replay), not from this sample.
+- The gain is smaller than the ~5 points expected, because most argument mismatches are values, not extra keys.
+
+**Clarification policy v1** (`configs/clarification_policy_v1.json`, fix 2 in code rather than the prompt), measured on
+top of the argument policy:
+- It fired in 7 samples. 5 went from 0 to 0.67–1.0, 1 stayed at 0 and 1 dropped from 0.5 to 0. No other sample
+  changed, so all +1.96 points come from the rule.
+- **The regression:** the model searched only "Mai", which returned "Mai Pháp chế" and "Mai Kinh doanh". The rule
+  compares names only with the search query, so it asked, although the request seems to have named one of them.
+  Possible follow-up: treat the search as resolved when the request text contains exactly one candidate's full name.
+  Check that against the training-pool evidence (56 asks, 1 act) before adopting it.
+- It reaches fewer samples than the ~8 estimated, because the model often doesn't search first or doesn't reach the
+  write.
+
+**Combined: 35.61 → 40.77 (+5.16) on gold text.** Both policies are opt-in flags. The latency problem below is larger.
+
+### Latency: the fixed kernel profile causes the 8k-token cliff
+
+With `--kernel-profile configs/kernel_profiles/qwen35-rtx5060-v1.json`, turns with prompts of 8,000+ tokens take a
+median of 12–15 s (up to 34 s), against 3.7 s at 7,000–7,999 tokens. The earlier run without the profile
+(`reports/validation-agent-v1/qwen35-gold`) took about 4.5 s at the same sizes. In the argument-policy arm, 24 of
+the 33 samples whose prompts reached 8,000–8,999 tokens hit the deadline. The profile pins one configuration per
+kernel, taken from the first canonical tuner key of the capture boot, which includes the short warm-up prompt.
+Most chunk kernels' tuner keys don't include sequence length, so that one setting is used for every prompt length.
+A synthetic prefill timing (2k–10k tokens, with and without the profile) is being run to confirm.
