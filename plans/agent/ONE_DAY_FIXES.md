@@ -54,7 +54,11 @@ Reaching 70+ would need multi-day work: fine-tuning on the training trajectories
   - 13 samples are still lost mainly to the deadline (6.5 points), with more partly truncated. Expected gain: +3 to +6.
   - Fallback if the capture misbehaves: no profile, plus a startup warm-up across 2k–12k tokens. Re-runs can then
     differ slightly (organizers average 5 runs).
-- [ ] **3. Clarification policy v1.1.** Treat a multi-result contact search as resolved when the request text contains
+- [x] **3. Clarification policy v1.1.** **Result: no change on validation (43.79 → 43.79).** It fired in the same 10
+  samples as v1. The "Mai" regression it was meant for says "chị Mai bên pháp chế", not the contact's stored name
+  "Mai Pháp chế", so a whole-word name match can't resolve it. Kept in the final configuration because the
+  training-pool evidence supports it (request names exactly one candidate → gold acts 9, asks 1).
+  Run: `reports/policy-ab-v1/gold-argv2-clarify11-alloc`. Original description: Treat a multi-result contact search as resolved when the request text contains
   exactly one candidate's full name. Check against the training-pool evidence (56 asks, 1 act) first. Small (~+0.5).
 - [ ] **4. Final measurement on fresh ASR text** with everything enabled. This is the number that predicts the real
   submission.
