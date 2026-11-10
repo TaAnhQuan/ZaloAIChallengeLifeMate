@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LifeMate Pipeline Overview</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1c2430;--muted:#5d6b7c;--line:#d5dbe3;
+--asr:#2b7de9;--agent:#7a4fd6;--env:#1f9d6b;--eval:#d98a1c;--data:#6b7785;--warn:#c8392f}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1b222b;--text:#e6ebf1;--muted:#97a4b5;--line:#2e3846;
+--asr:#5ea1ff;--agent:#a98bff;--env:#43c995;--eval:#f0b155;--data:#93a0b0;--warn:#ff7d72}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:28px;margin:8px 0 4px}h2{font-size:20px;margin:40px 0 12px}h3{margin:0 0 6px;font-size:16px}
+p{margin:0 0 10px}.sub{color:var(--muted)}
+code{font:13px ui-monospace,Consolas,monospace;background:rgba(127,127,127,.15);padding:1px 5px;border-radius:4px}
+.diagram{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.diagram svg{display:block;min-width:900px;width:100%;height:auto}
+svg text{fill:var(--text);font:13px system-ui,sans-serif}
+svg .sm{font-size:11px;fill:var(--muted)}svg .t{font-weight:600}
+.box{fill:var(--card);stroke-width:2}
+.asr{stroke:var(--asr)}.agent{stroke:var(--agent)}.env{stroke:var(--env)}.eval{stroke:var(--eval)}.data{stroke:var(--data)}
+.arrow{stroke:var(--muted);stroke-width:2;fill:none;marker-end:url(#ah)}
+.dash{stroke-dasharray:6 4}
+.lane{fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:3 4}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--data);border-radius:10px;padding:14px 16px}
+.card.asr{border-left-color:var(--asr)}.card.agent{border-left-color:var(--agent)}
+.card.env{border-left-color:var(--env)}.card.eval{border-left-color:var(--eval)}
+.card ul{margin:6px 0 0;padding-left:18px}.card li{margin:2px 0}
+.tag{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.rules li{margin:5px 0}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:14px}
+th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}th{background:rgba(127,127,127,.1)}
+.scroll{overflow-x:auto}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin:10px 0 0;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+</style>
+</head>
+<body>
+<main>
+<h1>LifeMate: end-to-end pipeline</h1>
+<p class="sub">Zalo AI Challenge 2026. A voice assistant agent: audio + context + history + tool schemas in, a <code>submission.jsonl</code> line per sample out.
+Score = state-hash gate &times; tool-call F1.</p>
+
+<h2>1. Pipeline graph</h2>
+<div class="diagram">
+<svg viewBox="0 0 1060 640" role="img" aria-label="Pipeline graph from input data through ASR, agent and tool environment to submission.jsonl, with the evaluation tools below">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8895a7"/></marker></defs>
+
+<!-- lanes -->
+<rect class="lane" x="10" y="10" width="1040" height="190" rx="12"/><text class="sm" x="22" y="28">INFERENCE: codes.agent.infer (one process, two Python environments)</text>
+<rect class="lane" x="10" y="215" width="1040" height="215" rx="12"/><text class="sm" x="22" y="233">AGENT: per sample, in the agent venv (Transformers 5.22.1)</text>
+<rect class="lane" x="10" y="445" width="1040" height="185" rx="12"/><text class="sm" x="22" y="463">DEVELOPMENT AND EVALUATION (never part of the submission path)</text>
+
+<!-- row 1 -->
+<rect class="box data" x="30" y="55" width="170" height="110" rx="10"/>
+<text class="t" x="115" y="78" text-anchor="middle">Organizer data</text>
+<text class="sm" x="115" y="98" text-anchor="middle">data/public_test</text>
+<text class="sm" x="115" y="114" text-anchor="middle">audio (WAV), context,</text>
+<text class="sm" x="115" y="130" text-anchor="middle">history, tool schemas</text>
+<text class="sm" x="115" y="146" text-anchor="middle">zaic_tools package</text>
+
+<rect class="box agent" x="250" y="55" width="170" height="110" rx="10"/>
+<text class="t" x="335" y="78" text-anchor="middle">Preflight</text>
+<text class="sm" x="335" y="98" text-anchor="middle">infer.py, backend_select.py</text>
+<text class="sm" x="335" y="114" text-anchor="middle">pick Ollama or runtime</text>
+<text class="sm" x="335" y="130" text-anchor="middle">check snapshot complete</text>
+<text class="sm" x="335" y="146" text-anchor="middle">fail fast before ASR</text>
+
+<rect class="box asr" x="470" y="55" width="190" height="110" rx="10"/>
+<text class="t" x="565" y="78" text-anchor="middle">ASR stage (subprocess)</text>
+<text class="sm" x="565" y="98" text-anchor="middle">asr_worker.py &rarr; zaic_asr</text>
+<text class="sm" x="565" y="114" text-anchor="middle">PhoWhisper-small, greedy</text>
+<text class="sm" x="565" y="130" text-anchor="middle">current audio + user history</text>
+<text class="sm" x="565" y="146" text-anchor="middle">batch 8, content-keyed cache</text>
+
+<rect class="box agent" x="710" y="55" width="150" height="110" rx="10"/>
+<text class="t" x="785" y="78" text-anchor="middle">Request builder</text>
+<text class="sm" x="785" y="98" text-anchor="middle">audio_inputs.py</text>
+<text class="sm" x="785" y="114" text-anchor="middle">inputs.py, prompts.py</text>
+<text class="sm" x="785" y="130" text-anchor="middle">demonstrations.py</text>
+<text class="sm" x="785" y="146" text-anchor="middle">transcripts only, no gold</text>
+
+<rect class="box env" x="900" y="55" width="130" height="110" rx="10"/>
+<text class="t" x="965" y="78" text-anchor="middle">ToolEnv</text>
+<text class="sm" x="965" y="98" text-anchor="middle">one per sample</text>
+<text class="sm" x="965" y="114" text-anchor="middle">organizer tools</text>
+<text class="sm" x="965" y="130" text-anchor="middle">validate, then call</text>
+
+<path class="arrow" d="M200 110H250"/><path class="arrow" d="M420 110H470"/><path class="arrow" d="M660 110H710"/><path class="arrow" d="M860 110H900"/>
+
+<!-- row 2 -->
+<rect class="box agent" x="60" y="260" width="180" height="140" rx="10"/>
+<text class="t" x="150" y="283" text-anchor="middle">LLM backend</text>
+<text class="sm" x="150" y="303" text-anchor="middle">backend.py (Transformers)</text>
+<text class="sm" x="150" y="319" text-anchor="middle">Qwen3.5-4B, NF4/BF16</text>
+<text class="sm" x="150" y="335" text-anchor="middle">release-eligible</text>
+<text class="sm" x="150" y="355" text-anchor="middle">ollama_backend.py</text>
+<text class="sm" x="150" y="371" text-anchor="middle">dev only, preview output</text>
+
+<rect class="box agent" x="300" y="260" width="200" height="140" rx="10"/>
+<text class="t" x="400" y="283" text-anchor="middle">Controller loop</text>
+<text class="sm" x="400" y="303" text-anchor="middle">runner.py, runtime.py</text>
+<text class="sm" x="400" y="319" text-anchor="middle">generate &rarr; parse &rarr; guard</text>
+<text class="sm" x="400" y="335" text-anchor="middle">repair on bad JSON</text>
+<text class="sm" x="400" y="351" text-anchor="middle">28 s agent cap per sample</text>
+<text class="sm" x="400" y="371" text-anchor="middle">context &le; 16,384 tokens</text>
+
+<rect class="box agent" x="560" y="260" width="200" height="140" rx="10"/>
+<text class="t" x="660" y="283" text-anchor="middle">Parse and guards</text>
+<text class="sm" x="660" y="303" text-anchor="middle">actions.py: JSON actions</text>
+<text class="sm" x="660" y="319" text-anchor="middle">constraints.py: schema</text>
+<text class="sm" x="660" y="335" text-anchor="middle">guards.py, audit_guards.py</text>
+<text class="sm" x="660" y="351" text-anchor="middle">block unsafe or duplicate</text>
+<text class="sm" x="660" y="371" text-anchor="middle">calls</text>
+
+<rect class="box env" x="820" y="260" width="210" height="140" rx="10"/>
+<text class="t" x="925" y="283" text-anchor="middle">Executed calls</text>
+<text class="sm" x="925" y="303" text-anchor="middle">env.validate, env.call</text>
+<text class="sm" x="925" y="319" text-anchor="middle">every call is logged,</text>
+<text class="sm" x="925" y="335" text-anchor="middle">even rejected ones</text>
+<text class="sm" x="925" y="351" text-anchor="middle">get_tool_calls()</text>
+<text class="sm" x="925" y="371" text-anchor="middle">get_state_hash()</text>
+
+<path class="arrow" d="M240 330H300"/><path class="arrow" d="M500 320H560"/><path class="arrow" d="M760 330H820"/>
+<path class="arrow dash" d="M560 355H500"/><text class="sm" x="505" y="395">retry with feedback</text>
+<path class="arrow" d="M785 165V195H400V260" />
+<text class="sm" x="560" y="188">prompt (messages)</text>
+<path class="arrow dash" d="M965 165V230H925V260"/>
+
+<!-- submission -->
+<rect class="box data" x="820" y="470" width="210" height="60" rx="10"/>
+<text class="t" x="925" y="496" text-anchor="middle">submission.jsonl</text>
+<text class="sm" x="925" y="514" text-anchor="middle">submission.py: id, tool_calls, state_hash</text>
+<path class="arrow" d="M925 400V470"/>
+
+<!-- eval row -->
+<rect class="box eval" x="30" y="480" width="170" height="120" rx="10"/>
+<text class="t" x="115" y="503" text-anchor="middle">Frozen splits</text>
+<text class="sm" x="115" y="523" text-anchor="middle">evaluation/splits.py</text>
+<text class="sm" x="115" y="539" text-anchor="middle">200-case validation</text>
+<text class="sm" x="115" y="555" text-anchor="middle">1,310 training pool</text>
+<text class="sm" x="115" y="571" text-anchor="middle">35 reserved</text>
+
+<rect class="box eval" x="240" y="480" width="190" height="120" rx="10"/>
+<text class="t" x="335" y="503" text-anchor="middle">Benchmark</text>
+<text class="sm" x="335" y="523" text-anchor="middle">agent/benchmark.py</text>
+<text class="sm" x="335" y="539" text-anchor="middle">gold or cached/verified ASR</text>
+<text class="sm" x="335" y="555" text-anchor="middle">Ollama-first backend</text>
+<text class="sm" x="335" y="571" text-anchor="middle">traces per sample</text>
+
+<rect class="box eval" x="470" y="480" width="200" height="120" rx="10"/>
+<text class="t" x="570" y="503" text-anchor="middle">Local scorer</text>
+<text class="sm" x="570" y="523" text-anchor="middle">matching.py, score.py</text>
+<text class="sm" x="570" y="539" text-anchor="middle">benchmark_report.py</text>
+<text class="sm" x="570" y="555" text-anchor="middle">state-hash gate &times; F1</text>
+<text class="sm" x="570" y="571" text-anchor="middle">lifemate-local-approx-v1</text>
+
+<rect class="box eval" x="710" y="480" width="80" height="120" rx="10"/>
+<text class="t" x="750" y="503" text-anchor="middle">Replay</text>
+<text class="sm" x="750" y="523" text-anchor="middle">replay.py</text>
+<text class="sm" x="750" y="539" text-anchor="middle">gold labels</text>
+<text class="sm" x="750" y="555" text-anchor="middle">through</text>
+<text class="sm" x="750" y="571" text-anchor="middle">ToolEnv</text>
+
+<path class="arrow" d="M200 540H240"/><path class="arrow" d="M430 540H470"/>
+</svg>
+</div>
+<div class="legend">
+<span><i style="background:var(--asr)"></i>ASR</span><span><i style="background:var(--agent)"></i>Agent</span>
+<span><i style="background:var(--env)"></i>Organizer tool environment</span><span><i style="background:var(--eval)"></i>Evaluation</span>
+<span><i style="background:var(--data)"></i>Data and outputs</span><span>Dashed arrows: feedback or side channel</span>
+</div>
+
+<h2>2. Step by step for one sample</h2>
+<ol>
+<li><b>Preflight.</b> <code>infer.py</code> chooses the LLM backend (local Ollama first, else the pinned runtime snapshot) and stops in under a second if neither is usable.</li>
+<li><b>ASR.</b> A subprocess in the ASR venv (Transformers 4.57.1) transcribes the current audio and every user turn in the history, in one batch of up to 8 clips. It exits before the agent loads, which frees GPU memory.</li>
+<li><b>Request.</b> Transcripts, context, history and installed tool schemas are turned into a prompt with five demonstrations. Gold text never reaches it.</li>
+<li><b>Generate.</b> Qwen3.5-4B produces a JSON action, constrained to the action schema (lm-format-enforcer).</li>
+<li><b>Guard.</b> The action is parsed and checked by the guards. A bad action triggers a bounded repair attempt.</li>
+<li><b>Execute.</b> <code>env.validate</code>, then <code>env.call</code> on the organizer's <code>ToolEnv</code>. Rejected calls are still recorded.</li>
+<li><b>Export.</b> <code>tool_calls</code> and <code>state_hash</code> come from the environment, never from the model, and are written as one JSONL line.</li>
+</ol>
+
+<h2>3. Modules</h2>
+<div class="tag">ASR</div>
+<div class="grid">
+<div class="card asr"><h3>codes/zaic_asr/ (library)</h3>
+<p>Thread-safe transcription for the agent: paths in, text out. Pinned <code>vinai/PhoWhisper-small</code> revision, greedy decoding.</p>
+<ul><li><code>model.py</code>: <code>ASR</code> class, one model load, one inference batch at a time, content-keyed cache</li>
+<li><code>audio.py</code>, <code>fingerprint.py</code>: loading and sha256 of the file bytes</li>
+<li><code>config.py</code>, <code>runtime.py</code>: model id, revision, determinism</li>
+<li><code>python -m codes.zaic_asr</code>: transcribe single files</li></ul></div>
+<div class="card asr"><h3>codes/asr_tools/ (dev tools)</h3>
+<p>Uses the library but is never imported by it.</p>
+<ul><li><code>history.py</code>: transcribe training history with atomic checkpoints and resume</li>
+<li><code>audit.py</code>, <code>metrics.py</code>: WER and risk-flag review reports</li>
+<li><code>dataset.py</code>: enumerate records and check coverage</li></ul></div>
+<div class="card asr"><h3>codes/agent/asr_worker.py, prepare_asr.py</h3>
+<p>Bridge between the two environments. <code>asr_worker.py</code> runs the library in the ASR venv; <code>prepare_asr.py</code> builds verified transcripts for validation runs. <code>recognition.py</code> hashes the library files so stale ASR runs are detected.</p></div>
+</div>
+
+<div class="tag" style="margin-top:20px">Agent</div>
+<div class="grid">
+<div class="card agent"><h3>infer.py</h3><p>Public and train runner from raw audio. Runs preflight, ASR, then the agent, and writes traces, <code>summary.json</code>, <code>manifest.json</code>. Exports <code>submission.jsonl</code> only for an unfiltered public run with a release backend; otherwise <code>preview.jsonl</code>.</p></div>
+<div class="card agent"><h3>backend.py, ollama_backend.py, backend_select.py</h3><p>The LLM. Transformers backend: Qwen3.5-4B, pinned revision, NF4/BF16, constrained JSON. Ollama backend: development only, never a release backend. Selection: local Ollama, then runtime snapshot, then fail fast.</p></div>
+<div class="card agent"><h3>inputs.py, audio_inputs.py, prompts.py, demonstrations.py</h3><p>Build the request from transcripts, context, history and tool schemas, and the prompt with five demonstrations drawn from training data.</p></div>
+<div class="card agent"><h3>runner.py, runtime.py</h3><p>The bounded controller: generate, parse, guard, validate, call, with a repair path, a 28 s cap per sample and a restricted ToolEnv interface. Release runs refuse non-production backends.</p></div>
+<div class="card agent"><h3>actions.py, constraints.py, guards.py, audit_guards.py</h3><p>The action format and its JSON schema, plus the guards that reject malformed, unsafe or duplicate calls, and an audit of guard decisions.</p></div>
+<div class="card agent"><h3>submission.py</h3><p>Writes <code>{"id","tool_calls","state_hash"}</code> per sample and checks exact coverage of the public split.</p></div>
+<div class="card agent"><h3>benchmark.py</h3><p>Runs the agent on the frozen validation split with gold text, cached or verified ASR, writing traces for scoring.</p></div>
+<div class="card agent"><h3>codes/demos/asr_agent/</h3><p>LangChain demo with local Qwen via Ollama that calls the ASR library as a tool (single and parallel). Exercises the library; not the solution.</p></div>
+</div>
+
+<div class="tag" style="margin-top:20px">Evaluation and environment</div>
+<div class="grid">
+<div class="card eval"><h3>codes/evaluation/splits.py</h3><p>Frozen 200-case validation split, 35 reserved IDs, 1,310 training records.</p></div>
+<div class="card eval"><h3>matching.py, score.py, benchmark_report.py</h3><p>Local approximate scorer: state-hash gate multiplied by tool-call F1. The report rejects traces from non-production backends unless told otherwise.</p></div>
+<div class="card eval"><h3>replay.py</h3><p>Replays gold train labels through <code>ToolEnv</code> to check dataset and runtime consistency. It does not evaluate predictions.</p></div>
+<div class="card env"><h3>data/ (organizer kit, read only)</h3><p><code>train/</code> and <code>public_test/</code>, each with its own <code>zaic_tools</code> package, tool catalog, per-sample environment and audio. Never modified. Each split loads in its own Python process, and <code>state.json</code> is never opened directly.</p></div>
+</div>
+
+<h2>4. Environments and outputs</h2>
+<div class="scroll"><table>
+<tr><th>Item</th><th>What it is</th></tr>
+<tr><td>ASR venv</td><td><code>.runtime/asr-venv</code> or <code>.venv</code>: torch 2.7.1, Transformers 4.57.1, huggingface_hub 0.36.2</td></tr>
+<tr><td>Agent venv</td><td><code>.runtime/agent-venv</code>: Transformers 5.22.1, bitsandbytes, accelerate, lm-format-enforcer</td></tr>
+<tr><td>Model cache</td><td><code>.runtime/huggingface</code> (PhoWhisper and Qwen3.5-4B snapshots, read offline)</td></tr>
+<tr><td><code>asr_output/</code></td><td>Final-request and history transcripts</td></tr>
+<tr><td><code>reports/</code></td><td>Generated runs: traces, summaries, manifests, preview and submission files</td></tr>
+<tr><td><code>plans/</code>, <code>docs/wiki/</code></td><td>Plans by area, and the ASR module guide</td></tr>
+</table></div>
+
+<h2>5. Rules the pipeline enforces</h2>
+<ul class="rules">
+<li>Labels, <code>audio_text</code>, transcript <code>ref</code>, expected hashes and state snapshots never reach model prompts.</li>
+<li><code>tool_calls</code> and <code>state_hash</code> come only from <code>env.get_tool_calls()</code> and <code>env.get_state_hash()</code>. Every executed call is submitted, including failed ones.</li>
+<li>One <code>ToolEnv</code> per sample; history actions are never replayed.</li>
+<li>Raw ASR transcripts stay unchanged; a change of model, revision, device, seed or batch size gets a new output file.</li>
+<li>Limits: LLM under 5B parameters, total under 6B, context 16,384 tokens, offline inference, 30 s per sample, fixed seeds, greedy decoding, pinned revisions.</li>
+<li>Only the pinned Transformers backend can write <code>submission.jsonl</code>. Ollama runs are preview only.</li>
+</ul>
+
+<h2>6. Open items</h2>
+<ul>
+<li>Full Qwen3.5-4B weights (about 8 GB) are not yet in <code>.runtime/huggingface</code>, so a release <code>submission.jsonl</code> cannot be produced on this machine yet.</li>
+<li>Docker deliverables (<code>predict.sh</code>, <code>predict.py</code>, notebook, <code>training_code/README</code>) are missing, and the guide assumes an RTX 5090 while the project rules say A30.</li>
+<li>Accuracy and timing gates for the public draft remain open.</li>
+</ul>
+</main>
+</body>
+</html>

@@ -55,7 +55,8 @@ Reference: 20 of 634 public-draft rows exceeded 30 s in processing time alone (`
 |---|---|---|
 | [ ] | Recompute WER for the regenerated `reports/validation-asr-v1` and re-pair the baseline (its recognised-text hash `38992df3…` differs from the recorded `b87d7653…`) | [codes/evaluation/recognition.py](../../codes/evaluation/recognition.py), [codes/agent/prepare_asr.py](../../codes/agent/prepare_asr.py), [codes/agent/recognition.py](../../codes/agent/recognition.py), [configs/agent_validation_baseline_v1.json](../../configs/agent_validation_baseline_v1.json) |
 | [ ] | Try to lower WER (currently about 35% on current and history audio); one change at a time, new output filename per setting | [codes/zaic_asr/model.py](../../codes/zaic_asr/model.py), [config.py](../../codes/zaic_asr/config.py); reports from [codes/asr_tools/](../../codes/asr_tools/) |
-| [ ] | Record the exact PhoWhisper-small parameter count (the report uses about 0.24B) | `ASR.settings()` in [codes/zaic_asr/model.py](../../codes/zaic_asr/model.py) and `configs/mvp.json` |
+| [x] | ASR switched to `vinai/PhoWhisper-medium` (763,857,920 parameters, revision `55a7e3eb…`, Nov 7); old small-model caches deleted | [codes/zaic_asr/config.py](../../codes/zaic_asr/config.py) |
+| [ ] | Re-run validation ASR, WER and the agent baseline with the medium model (new output folders) and compare with the small-model numbers | commands in the architecture report section 7 |
 
 ## E. Submission and sign-off (owner: ______)
 

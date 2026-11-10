@@ -1,6 +1,6 @@
 # ASR module guide
 
-Speech recognition for the LifeMate project, using `vinai/PhoWhisper-small`.
+Speech recognition for the LifeMate project, using `vinai/PhoWhisper-medium`.
 Updated November 5, 2026. Run every command from the repository root.
 
 ## 1. What is in the ASR module
@@ -44,7 +44,7 @@ On Windows add `-X utf8` to Python commands, or Vietnamese text can crash printi
 
 ### Model weights
 
-The weights (about 1 GB) are cached in `.runtime/huggingface` (`HF_HOME`). Download once, then run
+The weights (about 3 GB for PhoWhisper-medium) are cached in `.runtime/huggingface` (`HF_HOME`). Download once, then run
 with `offline=True` / `--offline`. If Hugging Face is slow or blocked, set a mirror in your shell before
 the first download, for example `$env:HF_ENDPOINT = "https://hf-mirror.com"`. The library itself never reads
 mirror settings; that is only a download aid.
@@ -72,7 +72,7 @@ Command line for single files: `python -X utf8 -m codes.zaic_asr a.wav b.wav --d
 | `model_id` | hub id, or a local weights folder (then `revision` is ignored and the folder is logged) |
 | `device` | `cuda:0`, `cpu`, ... default: CUDA if available. fp16 on CUDA, fp32 on CPU |
 | `cache` | optional JSONL file that keeps transcripts between runs |
-| `revision` | pinned commit `a86b604c346caf7148c37512eafe783a16420adb` for the hub id. `None` means unpinned |
+| `revision` | pinned commit `55a7e3eb6c906de891f8f06a107754427dd3be79` for the hub id. `None` means unpinned |
 | `memory_cache` | `False` turns remembering off completely. Use it for timing |
 | `offline` | sets `HF_HUB_OFFLINE` when the model loads. Set it before anything else imports `transformers` |
 
@@ -125,7 +125,7 @@ program decides. The export tool calls it for you.
 | 3 | 0.52 s | 117/120 |
 | 1 | 1.13 s (p95 1.89 s) | 117/120 |
 
-- Peak GPU memory is about 1 GB.
+- Peak GPU memory was about 1 GB for PhoWhisper-small; measure it again for medium (about 3x the parameters).
 - Batch 8 reproduces the stored transcripts exactly. Smaller batches change about 3% of clips by a word or two
   (fp16 numeric noise, about 0.2-0.3% word disagreement).
 - Live rule for the agent: one `transcribe_many` call per sample, `batch_size=min(n_clips, 8)`. A 2-6 clip sample
@@ -153,7 +153,7 @@ request. `ref` is the gold text on train and `null` on public test. Use `text` o
 ### Commands
 
 ```powershell
-$rev = "a86b604c346caf7148c37512eafe783a16420adb"
+$rev = "55a7e3eb6c906de891f8f06a107754427dd3be79"
 # 1. coverage check, no model
 python -X utf8 -m codes.asr_tools.history --kind final --split public_test --dry-run
 # 2. small practice run into a separate file
@@ -221,6 +221,7 @@ audit), `tests/test_demo_asr_agent.py` (demo tools), `tests/test_replay.py`. A s
 | CUDA out of memory | close other GPU programs; or `--batch-size 4` into a **new** output file |
 | Timing a repeat call returns instantly | the cache answered. Use `ASR(memory_cache=False)` or `clear_cache()` |
 | Many texts differ from the old `*_final.jsonl` | expected: those exports came from an earlier, unrecorded setup |
+| `infer`/`benchmark`: "pinned runtime model ... is incomplete" | the Qwen weights were never fully downloaded; use a local Ollama model (default `--backend auto`) or run the printed download command |
 | Demo: `Cannot reach Ollama` | start Ollama (`ollama list` must work); the demo bypasses proxies for localhost |
 
 ## 12. Rules to remember
