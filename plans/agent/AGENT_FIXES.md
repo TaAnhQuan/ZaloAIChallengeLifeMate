@@ -52,8 +52,15 @@ Missing calls are mostly misread requests (wrong flight action, wrong app), with
     the Docker draft disagree on the release entrypoint. Decide which one ships.
   - Still open: `docker_predict.py` gives the agent at least 5 s even when ASR took longer than 23 s, so such a
     sample can exceed 30 s.
-- [ ] **4. Time-of-day arithmetic** (`reminders.create.time`, `ride_hailing.book.schedule_time`, `alarm.create.time`:
-  14 calls). Check the training pool for a deterministic rule first; skip if it needs the model to change.
+- [ ] **4. Date hints for relative day words (`--date-hints`).** Of the 19 date/time argument errors on ASR text,
+  about 8 have the wrong day for "mai" (tomorrow), "thứ bảy này" or "thứ ba tuần sau", and 4 need an appointment
+  time from the calendar that the model never looked up (not addressed). A `DATE_READINGS` block after the request
+  gives the calendar date of each relative day word, computed from `current_time`
+  ([`codes/agent/date_hints.py`](../../codes/agent/date_hints.py)). Conventions come from training-pool gold dates:
+  "sáng/chiều/tối mai" = today + 1 (102/104); "thứ X này" = this Monday–Sunday week (4/4); "thứ X tuần sau/tới" =
+  next week (8/9); a bare weekday = the next such day after today (16/21). "Mai" as a name is excluded (honorific or
+  person word before it, capitalised mid-sentence). Training-pool precision where gold has a date: "mai" 163/166,
+  weekdays 28/33.
 - [ ] **5. Faster turns for the 11 deadline samples** (prefix reuse or shorter prompts). Only if 1–4 leave time.
 
 Not planned: missing calls (understanding errors), the email/chat convention of searching contacts without a query

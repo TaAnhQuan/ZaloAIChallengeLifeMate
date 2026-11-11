@@ -15,7 +15,7 @@ from .clarification_policy import ClarificationPolicy
 from .guards import GUARD_MODES
 
 SCHEMA = "lifemate-agent-release-v1"
-FLAGS = ("number_hints", "contact_canonical", "contact_recovery")
+FLAGS = ("number_hints", "date_hints", "contact_canonical", "contact_recovery")
 KEYS = {"schema", "note", "guard_mode", "demonstrations", "argument_policy", "clarification_policy", *FLAGS}
 
 
@@ -30,6 +30,7 @@ class AgentSettings:
     argument_policy: ArgumentPolicy | None = None
     clarification_policy: ClarificationPolicy | None = None
     number_hints: bool = False
+    date_hints: bool = False
     contact_canonical: bool = False
     contact_recovery: bool = False
     provenance: dict = field(default_factory=dict)

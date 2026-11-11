@@ -44,7 +44,8 @@ def compact(value) -> str:
     return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
 
 
-def build_messages(request, protocol="grounded", *, demonstrations=None, number_hints=False) -> list[dict]:
+def build_messages(request, protocol="grounded", *, demonstrations=None, number_hints=False,
+                   date_hints=False) -> list[dict]:
     if protocol not in PROTOCOLS:
         raise ValueError(f"unknown agent protocol: {protocol}")
     if protocol == "legacy":
@@ -72,6 +73,10 @@ def build_messages(request, protocol="grounded", *, demonstrations=None, number_
     if number_hints:                                    # optional, default off (codes/vi_text/hints.py)
         from codes.vi_text.hints import number_hints as hint_block
         hint = hint_block(payload["request_text"])
+        current += ("\n\n" + hint) if hint else ""
+    if date_hints:                                      # optional, default off (codes/agent/date_hints.py)
+        from .date_hints import date_hints as date_block
+        hint = date_block(payload["request_text"], (payload.get("context") or {}).get("current_time"))
         current += ("\n\n" + hint) if hint else ""
     messages.append({"role": "user", "content": current})
     return messages

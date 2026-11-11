@@ -27,14 +27,14 @@ class LoadTests(unittest.TestCase):
         self.assertIsNotNone(settings.clarification_policy)
         self.assertTrue(settings.demonstrations.is_file())
         self.assertEqual(set(settings.run_options()), {"argument_policy", "clarification_policy", "number_hints",
-                                                       "contact_canonical", "contact_recovery"})
+                                                       "date_hints", "contact_canonical", "contact_recovery"})
         for key in ("config_sha256", "demonstrations_sha256", "argument_policy_sha256", "clarification_policy_sha256"):
             self.assertEqual(len(settings.provenance[key]), 64)
 
     def test_defaults_are_off(self):
         settings = load_agent_settings(self.write({"schema": "lifemate-agent-release-v1"}), ROOT)
         self.assertEqual(settings.run_options(), {"argument_policy": None, "clarification_policy": None,
-                                                  "number_hints": False, "contact_canonical": False,
+                                                  "number_hints": False, "date_hints": False, "contact_canonical": False,
                                                   "contact_recovery": False})
 
     def test_rejects_bad_documents(self):
@@ -68,7 +68,7 @@ class DockerLoopTests(unittest.TestCase):
             self.assertIs(kwargs["clarification_policy"], settings.clarification_policy)
             self.assertEqual(kwargs["guard_mode"], "enforce")
             self.assertIsNotNone(kwargs["demonstrations"])
-            for flag in ("number_hints", "contact_canonical", "contact_recovery"):
+            for flag in ("number_hints", "date_hints", "contact_canonical", "contact_recovery"):
                 self.assertEqual(kwargs[flag], getattr(settings, flag))
 
 
