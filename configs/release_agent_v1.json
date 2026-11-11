@@ -6,7 +6,7 @@
   "argument_policy": "configs/argument_policy_v2.json",
   "clarification_policy": "configs/clarification_policy_v1_1.json",
   "number_hints": true,
-  "date_hints": false,
-  "contact_canonical": false,
-  "contact_recovery": false
+  "date_hints": true,
+  "contact_canonical": true,
+  "contact_recovery": true
 }

@@ -40,7 +40,7 @@ Missing calls are mostly misread requests (wrong flight action, wrong app), with
   finished a different amount of work. That is deadline timing noise. Kept on, since it is neutral on score and
   helps the organizers' tie-break (call F1 without the state check). Run:
   `reports/policy-ab-v1/asr-smallrun1-argv2-clarify11-alloc-hints-contact`.
-- [ ] **2. Recovery after an empty contact search (`--contact-recovery`).** No gold contact search in the training
+- [x] **2. Recovery after an empty contact search (`--contact-recovery`).** No gold contact search in the training
   pool returns nothing, so an empty result means the query is wrong (ASR noise such as "ka Lan" or "Út Phan", or an
   honorific). The controller lists the contacts (a search without a query, which gold itself uses in 24 calls) and,
   if one stored name clearly resembles the query (honorifics ignored, accent-folded word similarity ≥ 0.75, ahead
@@ -48,18 +48,22 @@ Missing calls are mostly misread requests (wrong flight action, wrong app), with
   calibration against the real contact lists: honorific forms from the request text: 20 correct, 7 abstain,
   0 wrong; names from the old noisy ASR (WER ~35%): 42 correct, 29 abstain, 4 wrong. Validation has 10 empty
   searches on ASR text, 6 of them followed by an unneeded question.
+  **Result: 34.22 → 34.83 (+0.61), all from the fix.** It fired in 7 samples (4 found a name, 3 only listed the
+  contacts). Every sample whose score changed is one of the 7, and none got worse: `train_1209` 0 → 0.50 (state now
+  matches, the agent finishes instead of asking), `train_1080` 0.50 → 0.80, `train_0390` 0.33 → 0.75. Matched calls
+  206 → 212, state matches 90 → 91. Run: `reports/policy-ab-v1/asr-smallrun1-argv2-clarify11-alloc-hints-contact-recovery`.
 - [x] **3. Release path carries every setting.** `docker_predict.py` (the Docker draft's loop) passed neither policy
   nor any flag except demonstrations. Now [`configs/release_agent_v1.json`](../../configs/release_agent_v1.json)
-  holds guard mode, demonstrations, both policies and the three flags. It is loaded by
+  holds guard mode, demonstrations, both policies and the four flags. It is loaded by
   [`codes/agent/release_config.py`](../../codes/agent/release_config.py), which rejects unknown keys and missing
   files, and is read by `docker/predict.py` and the timing notebook (`docker/make_notebook.py`, regenerated), so both
-  outputs use the same settings. Their SHA-256s are printed at startup. Tests: `tests/test_release_config.py`. The
-  contact flags stay off in the config until their validation results are in.
+  outputs use the same settings. Their SHA-256s are printed at startup. Tests: `tests/test_release_config.py`. After
+  the results below, all four flags are on (number hints, date hints, contact canonical, contact recovery).
   - Still open: `codes/agent/predict.py` (the warm-worker entrypoint chosen in D2) doesn't read this file, so D2 and
     the Docker draft disagree on the release entrypoint. Decide which one ships.
   - Still open: `docker_predict.py` gives the agent at least 5 s even when ASR took longer than 23 s, so such a
     sample can exceed 30 s.
-- [ ] **4. Date hints for relative day words (`--date-hints`).** Of the 19 date/time argument errors on ASR text,
+- [x] **4. Date hints for relative day words (`--date-hints`).** Of the 19 date/time argument errors on ASR text,
   about 8 have the wrong day for "mai" (tomorrow), "thứ bảy này" or "thứ ba tuần sau", and 4 need an appointment
   time from the calendar that the model never looked up (not addressed). A `DATE_READINGS` block after the request
   gives the calendar date of each relative day word, computed from `current_time`
@@ -68,6 +72,10 @@ Missing calls are mostly misread requests (wrong flight action, wrong app), with
   next week (8/9); a bare weekday = the next such day after today (16/21). "Mai" as a name is excluded (honorific or
   person word before it, capitalised mid-sentence). Training-pool precision where gold has a date: "mai" 163/166,
   weekdays 28/33.
+  **Result: 34.83 → 35.16 (+0.33), all from the fix.** The block was added in 34 samples. One changed score:
+  `train_0614` 0 → 0.67 ("thứ bảy này", the state now matches). None got worse. Deadline stops fell 27 → 20, but
+  only 2 of those samples had a date block and neither changed score, so that is run-to-run timing, not the fix.
+  Run: `reports/policy-ab-v1/asr-smallrun1-argv2-clarify11-alloc-hints-contact-recovery-dates`.
 - [ ] **5. Faster turns for the 11 deadline samples** (prefix reuse or shorter prompts). Only if 1–4 leave time.
 
 Not planned: missing calls (understanding errors), the email/chat convention of searching contacts without a query
@@ -78,6 +86,6 @@ Not planned: missing calls (understanding errors), the email/chat convention of 
 | Run (ASR text, 200 validation cases) | Local score | Run |
 |---|---|---|
 | Starting point | 33.75 | `asr-smallrun1-argv2-clarify11-alloc-hints` |
-| + fix 1 (contact canonical) | 34.22 (fix effect ≈ 0; +0.50 is deadline noise) | `asr-smallrun1-argv2-clarify11-alloc-hints-contact` |
-| + fix 2 (contact recovery) | running | `asr-smallrun1-argv2-clarify11-alloc-hints-contact-recovery` |
-| + fix 4 (date hints) | queued | `asr-smallrun1-argv2-clarify11-alloc-hints-contact-recovery-dates` |
+| + fix 1 (contact canonical) | 34.22 (fix effect ≈ 0; +0.47 is deadline noise) | `asr-smallrun1-argv2-clarify11-alloc-hints-contact` |
+| + fix 2 (contact recovery) | 34.83 (+0.61, all in samples where it fired) | `asr-smallrun1-argv2-clarify11-alloc-hints-contact-recovery` |
+| + fix 4 (date hints) | **35.16** (+0.33, all in samples where it fired) | `asr-smallrun1-argv2-clarify11-alloc-hints-contact-recovery-dates` |

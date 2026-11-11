@@ -32,8 +32,9 @@ is finished.
 - **Update Nov 11** (branch `agent/combined-asr`, details in
   [`archive/agent/ONE_DAY_FIXES.md`](../archive/agent/ONE_DAY_FIXES.md)): argument policy v2, clarification policy v1.1,
   the GPU memory fix and number hints, combined with TaAnhQuan's small-run1 ASR (WER 13.2%). Local score **43.79** on
-  gold text and **33.75** on small-run1 ASR text (33.42 if samples over 30 s including ASR score 0). Next agent work:
-  [`AGENT_FIXES.md`](AGENT_FIXES.md).
+  gold text and **33.75** on small-run1 ASR text (33.42 if samples over 30 s including ASR score 0). Three agent fixes
+  in [`AGENT_FIXES.md`](AGENT_FIXES.md) (exact contact names, recovery after an empty contact search, date hints) raise
+  the ASR-text score to **35.16**; all are on in `configs/release_agent_v1.json`.
 - The full pinned Qwen3.5-4B is already cached on the agent member's machine (`.runtime/huggingface`, 11 GB).
 - The agent environment has torch 2.7.1+cu128 and Transformers 5.22.1, which run on Blackwell (sm_120) and are compatible
   with CUDA ≤ 13.2.
