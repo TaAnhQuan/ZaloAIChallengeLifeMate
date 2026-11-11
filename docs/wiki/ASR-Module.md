@@ -235,4 +235,4 @@ audit), `tests/test_demo_asr_agent.py` (demo tools), `tests/test_replay.py`. A s
 
 - `codes/zaic_asr/README.md` (library contract), `codes/asr_tools/README.md` (tools)
 - `plans/asr/ASR_LIBRARY_PLAN.md`, `plans/asr/ASR_TASK1_PUBLIC_HISTORY.md`, `plans/asr/ASR_TASK2_PROVENANCE.md`
-- `plans/asr/ASR_HANDOFF_AGENT.md`, `plans/TEAMMATE_MVP.md`, `plans/PROJECT_LAYOUT.md`
+- `plans/asr/ASR_HANDOFF_AGENT.md`, `plans/archive/TEAMMATE_MVP.md`, `plans/PROJECT_LAYOUT.md`

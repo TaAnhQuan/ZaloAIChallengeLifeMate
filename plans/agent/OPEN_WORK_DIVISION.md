@@ -27,8 +27,13 @@ is finished.
   - The container has no network when scored. All weights must be in the image. JupyterLab must be installed. The image
     must also contain `training_code/README.md` and a solution README (models, parameter counts, context, agent loop, data).
   - Model load time and predict time must be printed to stdout.
-- Quality is unchanged. On 200 validation cases the local score is **35.96** with gold text and **15.87** with fresh ASR.
+- Quality on Nov 9: on 200 validation cases the local score was **35.96** with gold text and **15.87** with fresh ASR.
   The leaderboard is around 95.
+- **Update Nov 11** (branch `agent/combined-asr`, details in
+  [`archive/agent/ONE_DAY_FIXES.md`](../archive/agent/ONE_DAY_FIXES.md)): argument policy v2, clarification policy v1.1,
+  the GPU memory fix and number hints, combined with TaAnhQuan's small-run1 ASR (WER 13.2%). Local score **43.79** on
+  gold text and **33.75** on small-run1 ASR text (33.42 if samples over 30 s including ASR score 0). Next agent work:
+  [`AGENT_FIXES.md`](AGENT_FIXES.md).
 - The full pinned Qwen3.5-4B is already cached on the agent member's machine (`.runtime/huggingface`, 11 GB).
 - The agent environment has torch 2.7.1+cu128 and Transformers 5.22.1, which run on Blackwell (sm_120) and are compatible
   with CUDA ≤ 13.2.
@@ -119,17 +124,17 @@ model cutoffs. On the public draft (old batch path), 20 of 634 rows exceeded 30 
 | [x] | Cause of changed call logs under fixed seeds: timing-selected FLA/Triton kernels, not weights or inputs | `BACKEND_REPEATABILITY.md`, [backend_audit.py](../../codes/agent/backend_audit.py) |
 | [x] | Opt-in fixed kernel profile; two-boot probe identical; 30-case integration clean | [kernel_profile.py](../../codes/agent/kernel_profile.py), `configs/kernel_profiles/qwen35-rtx5060-v1.json` |
 | [ ] | Repeat the 30-case fixed-profile run after a fresh boot and diff calls/state. This separates model differences from changes in where the deadline cuts a generation | [repeat_probe.py](../../codes/evaluation/repeat_probe.py), `reports/backend-fixed-development-v1/` |
-| [ ] | Re-establish the 200-case baseline (gold + fresh ASR) with the fixed profile, replacing `agent_validation_baseline_v1` as the reference | [configs/agent_validation_baseline_v1.json](../../configs/agent_validation_baseline_v1.json) |
+| [x] | Re-establish the 200-case baseline (gold + fresh ASR) with the fixed profile, replacing `agent_validation_baseline_v1` as the reference. Done: gold 35.61 (Nov 9, `reports/policy-ab-v1/gold-baseline`); ASR re-measured with the final configuration (`reports/policy-ab-v1/asr-*`) | [configs/agent_validation_baseline_v1.json](../../configs/agent_validation_baseline_v1.json) |
 | [x] | Error analysis of all 200 validation cases, gold text and fresh ASR (done Nov 9: [`ERROR_ANALYSIS.md`](ERROR_ANALYSIS.md)). Originally scoped to the 121 multi-call validation cases with gold text, separating agent faults from ASR faults (wrong tool, missing call, clarify vs act, ID namespaces, business failures) | `score/samples.jsonl` and `traces.jsonl` under the validation reports; ids in [splits/val_ids.json](../../splits/val_ids.json) |
-| [ ] | At most two single-factor fixes for the top failure classes (D7), each scored on all 200 cases | [prompts.py](../../codes/agent/prompts.py), [guards.py](../../codes/agent/guards.py), [constraints.py](../../codes/agent/constraints.py), [demonstrations.py](../../codes/agent/demonstrations.py) |
+| [x] | At most two single-factor fixes for the top failure classes (D7), each scored on all 200 cases. Done Nov 10–11: argument policy v1/v2, clarification policy v1/v1.1, GPU memory fix, number hints (35.61 → 43.79 gold); see `archive/agent/ONE_DAY_FIXES.md`. Further fixes: [`AGENT_FIXES.md`](AGENT_FIXES.md) | [prompts.py](../../codes/agent/prompts.py), [guards.py](../../codes/agent/guards.py), [constraints.py](../../codes/agent/constraints.py), [demonstrations.py](../../codes/agent/demonstrations.py) |
 | [ ] | Capture and verify a target-GPU kernel profile at the chosen precision (D4, D5) | `codes/evaluation/capture_kernel_profile.py` |
 
 ## D. ASR (owner: TaAnhQuan)
 
 | Done | Task | Where |
 |---|---|---|
-| [ ] | Recompute WER for the regenerated `reports/validation-asr-v1` and re-pair the baseline (its recognised-text hash `38992df3…` differs from the recorded `b87d7653…`) | [codes/evaluation/recognition.py](../../codes/evaluation/recognition.py), [codes/agent/prepare_asr.py](../../codes/agent/prepare_asr.py), [codes/agent/recognition.py](../../codes/agent/recognition.py), [configs/agent_validation_baseline_v1.json](../../configs/agent_validation_baseline_v1.json) |
-| [ ] | Try to lower WER (about 35% on current and history audio); one change at a time, new output filename per setting. **Hand over by Nov 13** so the agent side can re-measure before the Nov 14 freeze | [codes/zaic_asr/model.py](../../codes/zaic_asr/model.py), [config.py](../../codes/zaic_asr/config.py); reports from [codes/asr_tools/](../../codes/asr_tools/) |
+| [x] | Done on `asr/recompute-WER` (small-run1 fresh decode: WER 13.22%). Originally: recompute WER for the regenerated `reports/validation-asr-v1` and re-pair the baseline (its recognised-text hash `38992df3…` differs from the recorded `b87d7653…`) | [codes/evaluation/recognition.py](../../codes/evaluation/recognition.py), [codes/agent/prepare_asr.py](../../codes/agent/prepare_asr.py), [codes/agent/recognition.py](../../codes/agent/recognition.py), [configs/agent_validation_baseline_v1.json](../../configs/agent_validation_baseline_v1.json) |
+| [x] | Done: small-run1 (LoRA on PhoWhisper-small), validation WER 13.2%. Originally: try to lower WER (about 35% on current and history audio); one change at a time, new output filename per setting. **Hand over by Nov 13** so the agent side can re-measure before the Nov 14 freeze | [codes/zaic_asr/model.py](../../codes/zaic_asr/model.py), [config.py](../../codes/zaic_asr/config.py); reports from [codes/asr_tools/](../../codes/asr_tools/) |
 | [ ] | Record the exact PhoWhisper-small parameter count (the report uses about 0.24B) | `ASR.settings()` in [codes/zaic_asr/model.py](../../codes/zaic_asr/model.py) and `configs/mvp.json` |
 | [ ] | Expose the resolved HF revision in `ASR.settings()` so the agent worker stops reading the private `_pipe` | `POST_ASR_UPDATE_PLAN.md`, "Boundary and follow-ups" |
 | [x] | ASR switched to `vinai/PhoWhisper-medium` (763,857,920 parameters, revision `55a7e3eb…`, Nov 7); old small-model caches deleted | [codes/zaic_asr/config.py](../../codes/zaic_asr/config.py) |

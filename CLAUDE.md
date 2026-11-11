@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Zalo AI Challenge 2026 — **LifeMate**: a voice assistant agent. Input is audio + context + history + installed tool schemas; output is a `submission.jsonl` line per sample: `{"id", "tool_calls", "state_hash"}`. The pipeline is ASR (PhoWhisper) → LLM agent → organizer's `ToolEnv` tools. Score = state-hash gate × tool-call F1 (see `plans/TEAMMATE_MVP.md`, "Phase 3"). Docs are partly Vietnamese (`data/README.md` is the organizer's spec — read it for data/tool formats).
+Zalo AI Challenge 2026 — **LifeMate**: a voice assistant agent. Input is audio + context + history + installed tool schemas; output is a `submission.jsonl` line per sample: `{"id", "tool_calls", "state_hash"}`. The pipeline is ASR (PhoWhisper) → LLM agent → organizer's `ToolEnv` tools. Score = state-hash gate × tool-call F1 (see `plans/archive/TEAMMATE_MVP.md`, "Phase 3"). Docs are partly Vietnamese (`data/README.md` is the organizer's spec — read it for data/tool formats).
 
 Run everything from the repo root. Python 3.10+ (3.12 recommended for ASR). Unit tests, replay, and history `--dry-run`/`--audit-only` use only the standard library; model inference needs `pip install -e '.[asr]'` plus a PyTorch build matched to the GPU. If present, use `.runtime/asr-venv/bin/python` for ASR commands.
 
@@ -31,13 +31,13 @@ No linter/formatter is configured.
 - `codes/evaluation/{matching,score,splits}.py` — implemented train-only local approximate scorer and frozen 200-case validation; 35 development/example IDs are reserved and 1,310 records form the training pool. See `codes/evaluation/README.md`. Updated-ASR validation baseline and Docker remain pending.
 - `data/` (organizer kit, git-ignored, **never modify**): `train/`, `public_test/`, each with its own `zaic_tools` package, tool catalog, per-sample `*_environment/<id>/state.json`, and audio.
 - `asr_output/`: final-request transcripts (`train_final.jsonl`, `public_test_final.jsonl`) and generated history transcripts. `reports/`, `.runtime/` are git-ignored generated outputs.
-- `plans/`: plans grouped by area — `TEAMMATE_MVP.md` (agent), `asr/` (ASR workstream), `archive/` (historical, paths outdated), `PROJECT_LAYOUT.md` (owners and status). Notebook: `notebooks/data_explore_with_asr_result.ipynb`.
+- `plans/`: plans grouped by area — `agent/` (agent workstream), `asr/` (ASR workstream), `archive/` (finished or superseded plans and result records), `PROJECT_LAYOUT.md` (owners and status). Notebook: `notebooks/data_explore_with_asr_result.ipynb`.
 
 ## Plans
 
 When you draft a plan (including in plan mode), also save it inside this repository as `plans/<area>/<TOPIC>.md` (`asr/` for ASR work) and link it from `plans/README.md`. Do not leave it only in `~/.claude/plans/`. Update the saved file when the plan changes, and tick boxes as work is finished.
 
-Current agent sequence after the ASR update: `plans/agent/POST_ASR_UPDATE_PLAN.md`.
+Current plan to the Nov 16 freeze: `plans/agent/OPEN_WORK_DIVISION.md`. Move a plan to `plans/archive/` once it is finished or superseded.
 The user is the agent member and owns predicted-call scoring/frozen validation
 as well as agent integration; the other member owns ASR internals and exports.
 

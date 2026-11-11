@@ -2,7 +2,7 @@
 
 Goal: raise the local score as far as possible today, using controller and runtime changes only (no fine-tuning).
 Every fix is an opt-in flag, derived from the training pool or label-free measurements, and scored on all 200
-validation cases. Context: [ERROR_ANALYSIS.md](ERROR_ANALYSIS.md).
+validation cases. Context: [ERROR_ANALYSIS.md](../../agent/ERROR_ANALYSIS.md).
 
 ## Where we are (gold text, 200 validation cases)
 

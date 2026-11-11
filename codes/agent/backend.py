@@ -28,7 +28,7 @@ class TransformersBackend:
         os.environ.setdefault("TORCH_COMPILE_DISABLE", "1")
         # Without this, the caching allocator fragments as prompt lengths vary: on the 8 GB laptop
         # reserved memory reached the card's limit at ~8.6k tokens and prefill slowed 4-7x
-        # (plans/agent/ONE_DAY_FIXES.md). Allocation only; kernel arithmetic is unchanged.
+        # (plans/archive/agent/ONE_DAY_FIXES.md). Allocation only; kernel arithmetic is unchanged.
         os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
         import torch
         import transformers

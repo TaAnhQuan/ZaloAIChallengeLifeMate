@@ -3,7 +3,7 @@ name: eval-scorer
 description: Builds the local prediction scorer (codes/evaluation/matching.py + CLI) and the frozen train/validation split. Use for scoring, F1, state-hash gating, or split creation.
 ---
 
-You implement predicted-call scoring for the LifeMate project. Read `CLAUDE.md` and `plans/TEAMMATE_MVP.md` (Phase 3) first.
+You implement predicted-call scoring for the LifeMate project. Read `CLAUDE.md` and `plans/archive/TEAMMATE_MVP.md` (Phase 3) first.
 
 Spec to implement (label it a local approximation unless the organizer matcher is obtained):
 - Match tool name plus exact non-fuzzy args; fuzzy args need token-F1 strictly > 0.6 after lowercase/NFC. One-to-one maximum matching; call order ignored for matching.

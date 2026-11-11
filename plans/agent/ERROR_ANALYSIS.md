@@ -1,4 +1,4 @@
-uesn# Error analysis of the 200-case validation baseline — November 9, 2026
+# Error analysis of the 200-case validation baseline — November 9, 2026
 
 Step 1 of decision D7 in [`OPEN_WORK_DIVISION.md`](OPEN_WORK_DIVISION.md). It feeds the fine-tuning go/no-go due Nov 11.
 

@@ -66,7 +66,7 @@ runs with identical source/model/input settings and different budget allocation.
 It detects changed recognition, scores actual calls and reports full-sample
 timing separately from quality. The observed-30s gate is a local diagnostic,
 not an organizer score. Commands and the unpromoted first result are in
-`plans/agent/SAMPLE_DEADLINE_RUNTIME.md` and `codes/agent/README.md`.
+`plans/archive/agent/SAMPLE_DEADLINE_RUNTIME.md` and `codes/agent/README.md`.
 
 To investigate first-decision variation on reserved development cases without
 creating or replaying any ToolEnv sessions:
@@ -140,7 +140,7 @@ valid unchanged-state semantics. No fake hashes/prediction file or second tool
 sessions are created. Gold self-check output is explicitly labeled and never
 presented as agent accuracy.
 
-See `plans/agent/SCORING_AND_VALIDATION.md` for verification and measured results.
+See `plans/archive/agent/SCORING_AND_VALIDATION.md` for verification and measured results.
 
 ## Audited backend repeatability
 
@@ -164,4 +164,4 @@ Repeat the audited probe into a fresh directory with
 `--kernel-profile configs/kernel_profiles/qwen35-rtx5060-v1.json`, then analyze
 that run. Profiles validate hardware, loaded weights and runtime settings; the
 laptop profile must not be reused on the A30. See
-`plans/agent/BACKEND_REPEATABILITY.md` for evidence and remaining gates.
+`plans/archive/agent/BACKEND_REPEATABILITY.md` for evidence and remaining gates.

@@ -37,7 +37,7 @@ agent itself loses most of the rest, especially on multi-call requests (121 of t
 
 ## 2. The original plan in brief
 
-The plan (`plans/TEAMMATE_MVP.md`, written November 2, reproduced in Appendix A) sets two milestones: a validated
+The plan (`plans/archive/TEAMMATE_MVP.md`, written November 2, reproduced in Appendix A) sets two milestones: a validated
 `submission.jsonl` for all 634 public inputs (target Nov 6) and an offline Docker package (Nov 7). Its principles:
 build a measurable path first, defer fine-tuning/retrieval/ensembles, use `env.validate` before `env.call`, never let
 the model supply `tool_calls` or `state_hash`, keep gold text out of prompts, and keep ASR and agent in separate
@@ -352,7 +352,7 @@ cannot be reproduced there until they are downloaded (about 8 GB).
 
 ---
 
-## Appendix A — Original plan (verbatim): `plans/TEAMMATE_MVP.md`
+## Appendix A — Original plan (verbatim): `plans/archive/TEAMMATE_MVP.md`
 
 # Teammate implementation plan: first submittable LifeMate MVP
 
@@ -726,13 +726,13 @@ Recheck organizer announcements before freezing or uploading.
 
 | Topic | File |
 |---|---|
-| Original plan | `plans/TEAMMATE_MVP.md` |
-| Current sequence after the ASR update | `plans/agent/POST_ASR_UPDATE_PLAN.md` |
+| Original plan | `plans/archive/TEAMMATE_MVP.md` |
+| Current sequence after the ASR update | `plans/archive/agent/POST_ASR_UPDATE_PLAN.md` |
 | Layout and ownership | `plans/PROJECT_LAYOUT.md` |
-| Model research and comparison | `plans/AGENT_MODEL_RESEARCH.md`, `plans/AGENT_MODEL_COMPARISON.md` |
-| Protocol, guards, demonstrations | `plans/AGENT_PROTOCOL_RESULTS.md`, `plans/AGENT_GUARD_RESULTS.md`, `plans/AGENT_DEMONSTRATION_RESULTS.md` |
-| Raw-audio runner and public draft | `plans/AGENT_AUDIO_RESULTS.md`, `plans/PUBLIC_DRAFT_RESULTS.md` |
-| Validation, scorer, baseline | `plans/agent/SCORING_AND_VALIDATION.md`, `plans/agent/VERIFIED_ASR_VALIDATION.md`, `plans/agent/PAIRED_VALIDATION_BASELINE.md` |
+| Model research and comparison | `plans/archive/AGENT_MODEL_RESEARCH.md`, `plans/archive/AGENT_MODEL_COMPARISON.md` |
+| Protocol, guards, demonstrations | `plans/archive/AGENT_PROTOCOL_RESULTS.md`, `plans/archive/AGENT_GUARD_RESULTS.md`, `plans/archive/AGENT_DEMONSTRATION_RESULTS.md` |
+| Raw-audio runner and public draft | `plans/archive/AGENT_AUDIO_RESULTS.md`, `plans/archive/PUBLIC_DRAFT_RESULTS.md` |
+| Validation, scorer, baseline | `plans/archive/agent/SCORING_AND_VALIDATION.md`, `plans/archive/agent/VERIFIED_ASR_VALIDATION.md`, `plans/archive/agent/PAIRED_VALIDATION_BASELINE.md` |
 | Local model selection | `plans/agent/LOCAL_MODEL_SELECTION.md` |
 | ASR module guide | `docs/wiki/ASR-Module.md` |
 | Pipeline diagram page | `docs/pipeline.html` |

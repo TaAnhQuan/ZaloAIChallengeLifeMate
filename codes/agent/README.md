@@ -174,7 +174,7 @@ multiset of complete calls including exact arguments, so order is ignored and
 duplicates count. `strict_calls_and_state` requires both. Strict call F1 is not
 the organizer's fuzzy F1 and can penalize acceptable free-text variants. The
 planned agent-owned scorer remains the source for official-style scoring; see
-`plans/agent/POST_ASR_UPDATE_PLAN.md` for the current ownership and sequence.
+`plans/archive/agent/POST_ASR_UPDATE_PLAN.md` for the current ownership and sequence.
 
 The 120-second development budget measures accuracy beyond the competition
 deadline. A separate count requires strict success, completed status, and <=28
@@ -233,7 +233,7 @@ Examples are explicitly separated from actual observations and never enter the
 guard's known-reference sets. Initial token counts are checked before sample
 environments are created and saved in the manifest; context overflow still
 fails explicitly on later generations. Artifact hash and source IDs are recorded.
-See `plans/AGENT_DEMONSTRATION_RESULTS.md` for preparation, sources and results.
+See `plans/archive/AGENT_DEMONSTRATION_RESULTS.md` for preparation, sources and results.
 
 ### Raw-audio inference
 
@@ -247,7 +247,7 @@ whose sample clock starts before audio reads after model loading.
 The development comparison regressed (12.67 to 10.00 local score, strict success
 3/30 unchanged). Repeated identical prompts also changed semantic output across
 worker boots. This path is not promoted as a quality improvement; see
-`plans/agent/SAMPLE_DEADLINE_RUNTIME.md` for the evidence and next investigation.
+`plans/archive/agent/SAMPLE_DEADLINE_RUNTIME.md` for the evidence and next investigation.
 
 From the repo root, using the existing Qwen GPU/compiler environment above:
 
@@ -309,7 +309,7 @@ exports `submission.jsonl` only after exact input coverage validation. Every
 invocation requires a new output directory and makes no automatic retries.
 Actual failed calls remain in logs; missing snapshots block final export.
 The agent budget defaults to 28 seconds and does not include ASR. See
-`plans/AGENT_AUDIO_RESULTS.md` for complete commands, artifacts and timing limits.
+`plans/archive/AGENT_AUDIO_RESULTS.md` for complete commands, artifacts and timing limits.
 
 After ASR commit `1810885`, the worker initializes `codes.zaic_asr.ASR` directly,
 calls public determinism/warmup/settings APIs, disables memory caching for
@@ -325,5 +325,5 @@ profile pins existing FLA candidates, preserving hooks and geometry checks,
 and rejects incompatible hardware/weights/runtime versions. New unprofiled
 autotuning fails the generated action. Default inference remains autotuned.
 The RTX 5060 profile is experimental and cannot be used on an A30. See
-`plans/agent/BACKEND_REPEATABILITY.md`; verification on two prompts does not
+`plans/archive/agent/BACKEND_REPEATABILITY.md`; verification on two prompts does not
 establish task accuracy or general determinism.

@@ -43,10 +43,11 @@ See `plans/PROJECT_LAYOUT.md` for owners, status and the list of moved commands.
 The notebook accepts kernels launched from the root or `notebooks/`, then sets
 its working directory to the repository root.
 
-Current next steps after ASR update `1810885` are in
-[the revised agent plan](plans/agent/POST_ASR_UPDATE_PLAN.md): frozen validation
-and predicted-call scoring, verified recognition inputs, then a complete sample
-deadline and offline release. The worker now uses the ASR library directly.
+Current work to the Nov 16 freeze is in
+[`plans/agent/OPEN_WORK_DIVISION.md`](plans/agent/OPEN_WORK_DIVISION.md). The earlier
+sequence after ASR update `1810885` (frozen validation and predicted-call scoring,
+verified recognition inputs, sample deadline) is archived in
+[the post-ASR plan](plans/archive/agent/POST_ASR_UPDATE_PLAN.md). The worker now uses the ASR library directly.
 The combined suite now runs 231 tests in the agent environment (230 pass, one
 optional demo test skipped). Tensor fingerprint tests also skip without PyTorch.
 ASR and agent retain separate Transformers environments; this update does not
@@ -58,15 +59,15 @@ with no exact-audio overlap. The scorer is a documented local approximation,
 not an organizer score. A fresh-ASR preparation script and verified benchmark
 adapter are available; see [commands](codes/agent/README.md#verified-validation-recognition).
 Fresh recognition is verified for all 200 cases / 651 clips; see
-[recognition results](plans/agent/VERIFIED_ASR_VALIDATION.md).
-The [paired 200-case baseline](plans/agent/PAIRED_VALIDATION_BASELINE.md) is now
+[recognition results](plans/archive/agent/VERIFIED_ASR_VALIDATION.md).
+The [paired 200-case baseline](plans/archive/agent/PAIRED_VALIDATION_BASELINE.md) is now
 complete: local scores **35.96/100 gold** and **15.87/100 fresh ASR**, with strict
 success **49/200** and **24/200**. These establish a baseline, not a design gain.
-An [experimental warm-worker sample runtime](plans/agent/SAMPLE_DEADLINE_RUNTIME.md)
+An [experimental warm-worker sample runtime](plans/archive/agent/SAMPLE_DEADLINE_RUNTIME.md)
 now accounts for the full sample and bounds model waits while preserving actual
 tool state. It remains unpromoted: the development score regressed, and a probe
 confirmed semantic output variation across worker restarts despite identical
-messages. An [audited fixed-kernel profile](plans/agent/BACKEND_REPEATABILITY.md)
+messages. An [audited fixed-kernel profile](plans/archive/agent/BACKEND_REPEATABILITY.md)
 now produces identical logits/actions across two fresh workers on both probe
 prompts (12 generations). All 30 development cases then ran without profile
 errors and within 30 seconds: local score 12.67/100, strict success 3/30, with
@@ -258,9 +259,9 @@ blocked prefill/kernel. Hard cancellation remains a release requirement.
 shared cases, strict calls-plus-state success was 3/30 versus 4/30 with gold text,
 and 1/30 each with cached ASR. Both configurations need quality improvements.
 The release audio runner, public submission CLI, and Docker entrypoint remain
-future work. See [measured results](plans/AGENT_MODEL_COMPARISON.md),
+future work. See [measured results](plans/archive/AGENT_MODEL_COMPARISON.md),
 [benchmark setup](codes/agent/README.md), and
-[the agent implementation plan](plans/AGENT_IMPLEMENTATION.md).
+[the agent implementation plan](plans/archive/AGENT_IMPLEMENTATION.md).
 
 ## Agent protocol experiment — November 4, 2026
 
@@ -274,13 +275,13 @@ Qwen3.5 strict success changes from 4/30 to 5/30 with gold text and stays 1/30
 with cached ASR. The final constrained runs have no format/truncation failures;
 semantic tool/argument errors still block the MVP quality gate. Use explicit
 `--protocol grounded --constrain-json` for this development configuration.
-See [results and limits](plans/AGENT_PROTOCOL_RESULTS.md) and
+See [results and limits](plans/archive/AGENT_PROTOCOL_RESULTS.md) and
 [commands](codes/agent/README.md).
 
 Optional observation guards now check annotated IDs and prevent identical failed
 writes without new relevant observations. The full-train compatibility audit
 blocks zero successful gold calls. See the
-[guard implementation and evaluation](plans/AGENT_GUARD_RESULTS.md).
+[guard implementation and evaluation](plans/archive/AGENT_GUARD_RESULTS.md).
 Across 60 guarded evaluations, three unobserved references are blocked but strict
 success stays 5/30 gold and 1/30 ASR. Guards remain optional; the next experiment
 adds training-only tool-use demonstrations.
@@ -292,7 +293,7 @@ success from 5/30 to 6/30 with gold text and 1/30 to 3/30 with cached ASR, while
 increasing median loop time to 14.96s and 13.05s respectively. They remain opt-in;
 task quality and end-to-end timing gates remain open.
 
-See [sources, results and next integration step](plans/AGENT_DEMONSTRATION_RESULTS.md).
+See [sources, results and next integration step](plans/archive/AGENT_DEMONSTRATION_RESULTS.md).
 Example IDs are excluded from development evaluation and must also stay outside
 future held-out validation. Examples never supply IDs to the actual-observation
 guard. Next is a one-sample raw-audio smoke path, then a public inference CLI.
@@ -305,10 +306,10 @@ All **105 tests pass**. Filtered/train runs export previews; an unfiltered publi
 run requires exact coverage before exporting `submission.jsonl`. Runs use fresh
 output directories, retain actual failed calls and make no automatic retries.
 
-See [commands, smoke results and timing limits](plans/AGENT_AUDIO_RESULTS.md).
+See [commands, smoke results and timing limits](plans/archive/AGENT_AUDIO_RESULTS.md).
 ASR/agent processing and startup-inclusive wall time are reported separately.
 The complete public draft is now generated and verified:
 `reports/agent-public-draft-v1/submission.jsonl` contains all 634 input IDs.
 It retains 63 deadline-limited and 3 call-limit samples. See
-[full draft results and checksum](plans/PUBLIC_DRAFT_RESULTS.md).
+[full draft results and checksum](plans/archive/PUBLIC_DRAFT_RESULTS.md).
 Accuracy, complete timing compliance and Docker release remain open.
