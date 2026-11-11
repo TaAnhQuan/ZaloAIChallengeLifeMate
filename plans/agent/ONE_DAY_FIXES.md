@@ -110,6 +110,13 @@ raw WER 13.22%, reproducing the reported 13.20%.
   Faster turns are now worth more than before.
 - Run: `reports/policy-ab-v1/asr-smallrun1-argv2-clarify11-alloc`.
 
+**Number hints (`--number-hints`, TaAnhQuan's `codes/vi_text`) on the same setup: 33.13 → 33.75 (+0.61).**
+Scoring samples over 30 s as 0: 32.47 → 33.42 (+0.95). Hints were added to 52 of 200 requests; only those changed
+(5 up, 4 down; the other 148 were identical). The 4 losses had correct hints ("mười giờ" → 10:00); the changed prompt
+made the model act differently (left out an event end time, reordered steps). This is a small effect, consistent in
+direction with TaAnhQuan's +1.38 using the Ollama agent (95% interval +0.05 to +3.12), but not clearly beyond
+prompt-change noise in either run. Within 30 s: 175 → 180. Run: `reports/policy-ab-v1/asr-smallrun1-argv2-clarify11-alloc-hints`.
+
 ## Not today
 
 Fine-tuning, a date/time arithmetic helper (most date errors are wrong times of day; only 2 samples fail on dates
