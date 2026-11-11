@@ -87,6 +87,29 @@ Expected end of day: about 46–50 on gold text and roughly 22–28 on ASR text.
 5.6, extra writes 5.3. **The biggest single loss in the real pipeline is ASR (25.3 points)**, which is TaAnhQuan's
 workstream. Agent-side gains on gold text only partly carry over to ASR text.
 
+## Nov 11: agent fixes + TaAnhQuan's small-run1 ASR (branch `agent/combined-asr`)
+
+`asr/recompute-WER` merged into the agent work (merge `02b52c5`; conflicts in backend, runner, benchmark and the
+work-division plan). small-run1 weights from the private HF repo
+`ZaloAIChallengeTeam/lifemate-phowhisper-small-lora-merged` @ `d54d58d1`, all 11 files verified against
+`saved_models/asr/model_manifest.json`. Fresh validation decode, beam 5 (`reports/validation-asr-small-run1-beam5`):
+raw WER 13.22%, reproducing the reported 13.20%.
+
+| Same final agent configuration, 200 validation cases | Local score | Matched calls | State match | Strict | ASR+agent within 30 s |
+|---|---|---|---|---|---|
+| Old ASR transcripts (`validation-asr-v1`) | 18.49 | 124 | 62 | 30 | 197 |
+| **small-run1 transcripts** | **33.13** | 203 | 88 | 46 | 175 |
+| Gold text | 43.79 | 268 | 114 | 59 | 194 |
+
+- small-run1 adds **+14.64** and cuts the ASR loss from 25.3 to 10.7 points. For comparison, TaAnhQuan's own
+  end-to-end score with small-run1 and the Ollama agent (no agent policies) was 28.51.
+- 25 samples exceed 30 s once ASR time is added (median 16.1 s, max 33.2 s). They carry only 0.66 points, mostly
+  deadline cases already at 0. If all 25 scored 0, the score would be **32.47**. The benchmark caps only the agent
+  at 28 s; release mode's per-sample clock includes ASR, so those samples would be cut off rather than run late.
+- With clearer requests the model attempts more of the task: deadlines in the first 124 samples rose from 10 to 24.
+  Faster turns are now worth more than before.
+- Run: `reports/policy-ab-v1/asr-smallrun1-argv2-clarify11-alloc`.
+
 ## Not today
 
 Fine-tuning, a date/time arithmetic helper (most date errors are wrong times of day; only 2 samples fail on dates
