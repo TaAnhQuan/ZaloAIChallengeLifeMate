@@ -126,6 +126,10 @@ def main(argv=None):
     parser.add_argument("--kernel-profile", type=Path)
     parser.add_argument("--argument-policy", type=Path)
     parser.add_argument("--clarification-policy", type=Path)
+    parser.add_argument("--contact-canonical", action="store_true",
+                        help="default off: capitalise contact queries and re-search with the stored name")
+    parser.add_argument("--contact-recovery", action="store_true",
+                        help="default off: after an empty contact search, list contacts and re-search the closest name")
     args = parser.parse_args(argv)
     if args.limit is not None and args.limit <= 0:
         parser.error("--limit must be positive")
@@ -234,6 +238,8 @@ def main(argv=None):
     output.mkdir(parents=True, exist_ok=True)
     provenance = {**backend.provenance, "text_mode": args.text_mode, "experimental": args.text_mode == "patched",
                   "number_hints": args.number_hints,
+                  "contact_canonical": args.contact_canonical,
+                  "contact_recovery": args.contact_recovery,
                   "suite_sha256": sha(args.suite),
                   "protocol": args.protocol,
                   "guard_mode": args.guard_mode,
@@ -250,7 +256,7 @@ def main(argv=None):
                   "scope": suite.get("scope", "frozen train validation; local diagnostics"), "metric": "strict diagnostics, not official fuzzy F1",
                   "timing": "prebuilt text; excludes ASR and model load; controller/generation/tools included"}
     provenance["source_sha256"] = {name: sha(Path(__file__).parent / name)
-                                    for name in ("backend.py", "backend_select.py", "benchmark.py", "runner.py", "inputs.py", "actions.py", "prompts.py", "constraints.py", "guards.py", "demonstrations.py", "argument_policy.py", "clarification_policy.py", "kernel_profile.py")}
+                                    for name in ("backend.py", "backend_select.py", "benchmark.py", "runner.py", "inputs.py", "actions.py", "prompts.py", "constraints.py", "guards.py", "demonstrations.py", "argument_policy.py", "clarification_policy.py", "contact_resolution.py", "kernel_profile.py")}
     (output / "manifest.json").write_text(json.dumps(provenance, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     rows = []
     for i, sid in enumerate(ids, 1):
@@ -268,7 +274,8 @@ def main(argv=None):
                             limits=Limits(seconds=args.seconds), protocol=args.protocol,
                             guard_mode=args.guard_mode, demonstrations=demonstrations,
                             release=backend.is_production, number_hints=args.number_hints,
-                            argument_policy=argument_policy, clarification_policy=clarification_policy)
+                            argument_policy=argument_policy, clarification_policy=clarification_policy,
+                            contact_canonical=args.contact_canonical, contact_recovery=args.contact_recovery)
         metrics = strict_metrics(result.submission, indexed[sid]["label"]["tool_calls"], hashes[sid])
         row = {"id": sid, **metrics, "status": result.status, "termination_reason": result.termination_reason,
                "elapsed_seconds": result.elapsed_seconds, "attempts": result.attempts, "error": result.error,

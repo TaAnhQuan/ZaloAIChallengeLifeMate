@@ -24,8 +24,10 @@ CELLS = [
          "print(SPLIT, len(test_cases), \"test cases\")"),
     code("# Step 4: predict (ASR -> LLM -> env.call per sample) and record the time of every sample in ms\n"
          "from codes.agent.docker_predict import predict\n"
+         "from codes.agent.release_config import load_agent_settings\n"
+         "settings = load_agent_settings(P.AGENT_CONFIG, P.CODE)  # same settings as predict.sh\n"
          "summary = predict(P.DATA, SPLIT, \"/result/jupyter_submission.jsonl\", asr=asr, backend=backend,\n"
-         "                  demonstrations_path=P.DEMONSTRATIONS)\nasr.close()\nprint(summary)"),
+         "                  settings=settings)\nasr.close()\nprint(summary)"),
 ]
 
 if __name__ == "__main__":

@@ -1,0 +1,67 @@
+# Agent fixes to the Nov 14 code freeze — November 11, 2026
+
+Follows [`archive/agent/ONE_DAY_FIXES.md`](../archive/agent/ONE_DAY_FIXES.md). Same rules: each fix is an opt-in flag,
+derived from the training pool (`splits/train_ids.json`) or label-free measurements, and scored on all 200 validation
+cases. Branch `agent/combined-asr`. Code freeze Nov 14; Docker due Nov 16, 23:59 (UTC+7).
+
+## Starting point
+
+Real pipeline (small-run1 ASR, beam 5) with argument policy v2, clarification policy v1.1, the GPU memory fix and
+number hints: local score **33.75** (`reports/policy-ab-v1/asr-smallrun1-argv2-clarify11-alloc-hints`). Points lost
+by primary cause (`reports/policy-ab-v1/error-analysis-smallrun1-hints`):
+
+| Cause | Points | Samples |
+|---|---|---|
+| Argument mismatch | 30.3 | 68 |
+| Missing call | 7.8 | 17 |
+| Missed clarification | 6.0 | 12 |
+| Deadline | 5.5 | 11 |
+| Extra write | 5.1 | 13 |
+| Unneeded clarification | 4.0 | 8 |
+| No action / out of scope / other | 7.6 | 23 |
+
+The most common argument problem is `contacts.search.query` (15 calls), ahead of `reminders.create.time` (7).
+Missing calls are mostly misread requests (wrong flight action, wrong app), with no cheap rule.
+
+## Fixes
+
+- [ ] **1. Canonical contact query (`--contact-canonical`).** Training pool: all 176 gold `contacts.search` calls
+  with a query use the contact's stored name exactly ("anh Tuấn" → `Tuấn`, "cô Mai" → `Cô giáo Mai`, "mẹ" → `Mẹ`),
+  always capitalised. The scorer matches `query` exactly; the tool matches substrings ignoring case and accents.
+  So the agent finds the right contact but its call still counts as wrong. The controller (a) capitalises a
+  lowercase query, and (b) when the results all share one stored name that differs from the query, searches again
+  with that name. The extra call is a read: it can't change state, and it raises call F1 because a matched call
+  is added. Validation has 6 such calls on ASR text and 8 on gold text. Code:
+  [`codes/agent/contact_resolution.py`](../../codes/agent/contact_resolution.py).
+- [ ] **2. Recovery after an empty contact search (`--contact-recovery`).** No gold contact search in the training
+  pool returns nothing, so an empty result means the query is wrong (ASR noise such as "ka Lan" or "Út Phan", or an
+  honorific). The controller lists the contacts (a search without a query, which gold itself uses in 24 calls) and,
+  if one stored name clearly resembles the query (honorifics ignored, accent-folded word similarity ≥ 0.75, ahead
+  of the runner-up by ≥ 0.15), searches with that name. Otherwise the model sees the full list. Training-pool
+  calibration against the real contact lists: honorific forms from the request text: 20 correct, 7 abstain,
+  0 wrong; names from the old noisy ASR (WER ~35%): 42 correct, 29 abstain, 4 wrong. Validation has 10 empty
+  searches on ASR text, 6 of them followed by an unneeded question.
+- [x] **3. Release path carries every setting.** `docker_predict.py` (the Docker draft's loop) passed neither policy
+  nor any flag except demonstrations. Now [`configs/release_agent_v1.json`](../../configs/release_agent_v1.json)
+  holds guard mode, demonstrations, both policies and the three flags. It is loaded by
+  [`codes/agent/release_config.py`](../../codes/agent/release_config.py), which rejects unknown keys and missing
+  files, and is read by `docker/predict.py` and the timing notebook (`docker/make_notebook.py`, regenerated), so both
+  outputs use the same settings. Their SHA-256s are printed at startup. Tests: `tests/test_release_config.py`. The
+  contact flags stay off in the config until their validation results are in.
+  - Still open: `codes/agent/predict.py` (the warm-worker entrypoint chosen in D2) doesn't read this file, so D2 and
+    the Docker draft disagree on the release entrypoint. Decide which one ships.
+  - Still open: `docker_predict.py` gives the agent at least 5 s even when ASR took longer than 23 s, so such a
+    sample can exceed 30 s.
+- [ ] **4. Time-of-day arithmetic** (`reminders.create.time`, `ride_hailing.book.schedule_time`, `alarm.create.time`:
+  14 calls). Check the training pool for a deterministic rule first; skip if it needs the model to change.
+- [ ] **5. Faster turns for the 11 deadline samples** (prefix reuse or shorter prompts). Only if 1–4 leave time.
+
+Not planned: missing calls (understanding errors), the email/chat convention of searching contacts without a query
+(10 of 15 such training-pool calls, too weak to act on), fine-tuning.
+
+## Results
+
+| Run (ASR text, 200 validation cases) | Local score | Run |
+|---|---|---|
+| Starting point | 33.75 | `asr-smallrun1-argv2-clarify11-alloc-hints` |
+| + fix 1 | running | `asr-smallrun1-argv2-clarify11-alloc-hints-contact` |

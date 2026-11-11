@@ -24,7 +24,7 @@ ASR_MODEL_DIR = os.environ.get("ZAC_ASR_MODEL_DIR", str(CODE / "saved_models/asr
 ASR_BEAMS = int(os.environ.get("ZAC_ASR_BEAMS", "5"))
 BACKEND = os.environ.get("ZAC_BACKEND", "transformers")            # transformers = pinned Qwen3.5-4B (release)
 OLLAMA_MODEL = os.environ.get("ZAC_OLLAMA_MODEL", "qwen3.5:4b")    # development testing only
-DEMONSTRATIONS = CODE / "configs/agent_demonstrations_v1.json"
+AGENT_CONFIG = CODE / "configs/release_agent_v1.json"            # policies, flags and demonstrations (measured set)
 LIMIT = int(os.environ.get("ZAC_LIMIT", "0"))                      # 0 = all samples (smoke tests only)
 
 
@@ -65,12 +65,15 @@ def detect_split():
 
 def main():
     from codes.agent.docker_predict import predict
+    from codes.agent.release_config import load_agent_settings
     seed_everything()
     split = detect_split()
+    settings = load_agent_settings(AGENT_CONFIG, CODE)
+    print("[predict] agent settings: " + json.dumps(settings.provenance), flush=True)
     asr, backend, load_seconds = load_everything()
     print(f"[predict] model load seconds: {load_seconds:.1f}", flush=True)
     try:
-        summary = predict(DATA, split, RESULT / OUTPUT_NAME, asr=asr, backend=backend, demonstrations_path=DEMONSTRATIONS,
+        summary = predict(DATA, split, RESULT / OUTPUT_NAME, asr=asr, backend=backend, settings=settings,
                           limit=LIMIT or None)
     finally:
         asr.close()

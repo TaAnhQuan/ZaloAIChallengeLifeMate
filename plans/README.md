@@ -7,6 +7,8 @@ once it is finished or superseded, and update links to it.
 
 - **Plan to the Nov 16 freeze:** [`agent/OPEN_WORK_DIVISION.md`](agent/OPEN_WORK_DIVISION.md): status, release
   decisions D1–D10, five workstreams with owners and checklists, and the schedule.
+- **Agent fixes to the Nov 14 freeze:** [`agent/AGENT_FIXES.md`](agent/AGENT_FIXES.md): contact query canonicalisation
+  and recovery, release-path settings, time arithmetic; results table.
 - [`agent/ERROR_ANALYSIS.md`](agent/ERROR_ANALYSIS.md): Nov 9 error analysis of the 200-case baseline: where the
   points go, label conventions, missed clarifications, ASR no-action, latency; fine-tuning go/no-go evidence.
 - [`agent/EXPERIMENT_WORKFLOW.md`](agent/EXPERIMENT_WORKFLOW.md): compare fixed baselines and commit implemented

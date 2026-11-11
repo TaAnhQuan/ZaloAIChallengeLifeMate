@@ -17,6 +17,7 @@ from pathlib import Path
 
 from .audio_inputs import make_audio_jobs, recognized_request, resolve_audio
 from .demonstrations import load_demonstrations
+from .release_config import AgentSettings
 from .runner import Limits, run_sample
 from .runtime import load_runtime
 
@@ -71,7 +72,7 @@ def read_split(data_root: Path, split: str):
 
 
 def predict_sample(record, *, data_root, split, catalog, asr, backend, runtime, limits, guard_mode, demonstrations,
-                   clock=time.perf_counter, number_hints=False) -> dict:
+                   clock=time.perf_counter, number_hints=False, run_options=None) -> dict:
     """One sample, end to end. Returns the output row including `time` (ms) and `status`."""
     t1 = clock()
     sid = record["id"]
@@ -87,7 +88,8 @@ def predict_sample(record, *, data_root, split, catalog, asr, backend, runtime, 
         result = run_sample(sid, request, backend=backend,
                             env_factory=lambda: runtime.ToolEnv(split, sid, root=data_root),
                             limits=replace(limits, seconds=budget), guard_mode=guard_mode,
-                            demonstrations=demonstrations, release=backend.is_production, number_hints=number_hints)
+                            demonstrations=demonstrations, release=backend.is_production,
+                            **(run_options if run_options is not None else {"number_hints": number_hints}))
         submission, status = result.submission, result.termination_reason
     except Exception as exc:                            # never lose a sample: fall back to "no executed calls"
         status = f"error:{type(exc).__name__}"
@@ -100,8 +102,14 @@ def predict_sample(record, *, data_root, split, catalog, asr, backend, runtime, 
 
 
 def predict(data_root, split, output_path, *, asr, backend, limits=None, guard_mode="enforce", demonstrations_path=None,
-            runtime=None, clock=time.perf_counter, log=print, limit=None) -> dict:
-    """Run every test case (or the first `limit`, smoke tests only) and write `output_path`, one flushed row per sample."""
+            runtime=None, clock=time.perf_counter, log=print, limit=None, settings: AgentSettings | None = None) -> dict:
+    """Run every test case (or the first `limit`, smoke tests only) and write `output_path`, one flushed row per sample.
+
+    `settings` (from `configs/release_agent_v1.json`) replaces `guard_mode` and `demonstrations_path` and adds the
+    measured agent policies and flags.
+    """
+    if settings is not None:
+        guard_mode, demonstrations_path = settings.guard_mode, settings.demonstrations
     data_root = Path(data_root)
     limits = limits or Limits(seconds=TOTAL_BUDGET_SECONDS)
     records, catalog = read_split(data_root, split)
@@ -118,7 +126,7 @@ def predict(data_root, split, output_path, *, asr, backend, limits=None, guard_m
         for index, record in enumerate(records, 1):
             row = predict_sample(record, data_root=data_root, split=split, catalog=catalog, asr=asr, backend=backend,
                                  runtime=runtime, limits=limits, guard_mode=guard_mode, demonstrations=demonstrations,
-                                 clock=clock)
+                                 clock=clock, run_options=settings.run_options() if settings is not None else None)
             statuses.append(row.pop("status"))
             times.append(row["time"])
             sink.write(json.dumps(row, ensure_ascii=False) + "\n")

@@ -12,6 +12,7 @@ import time
 
 from .actions import CallAction, FinishAction, parse_action
 from .argument_policy import required_keys
+from .contact_resolution import SEARCH, canonical_arguments, followup_arguments, needs_recovery, pick_contact
 from .inputs import AgentRequest
 from .guards import ActionGuard, GUARD_MODES
 from .prompts import build_messages, feedback_message, tool_message
@@ -54,7 +55,8 @@ def run_sample(sample_id: str, request: AgentRequest, *, env_factory, backend,
                protocol: str = "grounded", guard_mode: str = "off",
                demonstrations=None, absolute_deadline=None,
                argument_policy=None, clarification_policy=None,
-               number_hints: bool = False) -> ExecutionResult:
+               number_hints: bool = False, contact_canonical: bool = False,
+               contact_recovery: bool = False) -> ExecutionResult:
     """Call env_factory exactly once; export only that environment's actual state.
 
     env_factory is a zero-argument closure binding split/id/root. backend exposes
@@ -143,6 +145,12 @@ def run_sample(sample_id: str, request: AgentRequest, *, env_factory, backend,
             if clock() >= deadline:
                 reason = "deadline"
                 break
+            if contact_canonical:
+                canonical = canonical_arguments(action.name, action.arguments)
+                if canonical is not action.arguments and env.validate(action.name, _copy(canonical)).get("ok") is True:
+                    trace.append({"event": "contact_canonical", "step": "capitalise",
+                                  "from": _copy(action.arguments), "to": _copy(canonical)})
+                    action = CallAction(action.name, canonical)
             calls += 1
             trace.append({"event": "call_started", "name": action.name,
                           "arguments": _copy(action.arguments)})
@@ -155,6 +163,38 @@ def run_sample(sample_id: str, request: AgentRequest, *, env_factory, backend,
             if clock() >= deadline:
                 reason = "deadline"
                 break
+            if (contact_canonical or contact_recovery) and action.name == SEARCH:
+                # Controller-issued reads (no state change); the model sees the last result instead of the first.
+                def extra_search(arguments, step, observe_clarify=True):
+                    nonlocal calls
+                    if calls >= limits.max_calls or env.validate(SEARCH, _copy(arguments)).get("ok") is not True:
+                        return None
+                    calls += 1
+                    trace.append({"event": "contact_canonical", "step": step, "to": _copy(arguments)})
+                    trace.append({"event": "call_started", "name": SEARCH, "arguments": _copy(arguments)})
+                    found = env.call(SEARCH, _copy(arguments))
+                    trace.append({"event": "tool_result", "name": SEARCH, "result": _copy(found)})
+                    if guard is not None:
+                        guard.observe(SEARCH, arguments, found)
+                    if clarify is not None and observe_clarify:
+                        clarify.observe(SEARCH, arguments, found)
+                    return found
+                followup = followup_arguments(SEARCH, action.arguments, result) if contact_canonical else None
+                if followup is not None:
+                    result = extra_search(followup, "research") or result
+                elif (contact_recovery and needs_recovery(SEARCH, action.arguments, result)
+                      and calls + 2 <= limits.max_calls):
+                    # The full list is shown to the model if no name stands out, but it is not evidence of an
+                    # ambiguous contact for the clarification policy.
+                    listing = extra_search({}, "list", observe_clarify=False)
+                    picked = pick_contact(action.arguments["query"], (listing or {}).get("contacts"))
+                    if picked is not None and clock() < deadline:
+                        result = extra_search({**action.arguments, "query": picked}, "recover") or listing
+                    elif listing is not None:
+                        result = listing
+                if clock() >= deadline:
+                    reason = "deadline"
+                    break
             if action.name == "sys.ask_missing_info":
                 reason = "clarification" if result.get("ok") is True else "clarification_rejected"
                 break
