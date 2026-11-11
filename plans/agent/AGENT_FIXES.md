@@ -25,7 +25,7 @@ Missing calls are mostly misread requests (wrong flight action, wrong app), with
 
 ## Fixes
 
-- [ ] **1. Canonical contact query (`--contact-canonical`).** Training pool: all 176 gold `contacts.search` calls
+- [x] **1. Canonical contact query (`--contact-canonical`).** Training pool: all 176 gold `contacts.search` calls
   with a query use the contact's stored name exactly ("anh Tuấn" → `Tuấn`, "cô Mai" → `Cô giáo Mai`, "mẹ" → `Mẹ`),
   always capitalised. The scorer matches `query` exactly; the tool matches substrings ignoring case and accents.
   So the agent finds the right contact but its call still counts as wrong. The controller (a) capitalises a
@@ -33,6 +33,13 @@ Missing calls are mostly misread requests (wrong flight action, wrong app), with
   with that name. The extra call is a read: it can't change state, and it raises call F1 because a matched call
   is added. Validation has 6 such calls on ASR text and 8 on gold text. Code:
   [`codes/agent/contact_resolution.py`](../../codes/agent/contact_resolution.py).
+  **Result: 33.75 → 34.22, but the fix itself is worth about 0.** It fired in 8 samples: matched calls 200 → 206,
+  mean call F1 0.475 → 0.480. Only one of the 8 changed score (`train_0508`, −0.03: gold searched without a query).
+  The others had no state match, and the score multiplies F1 by the state check, so better call F1 alone earns
+  nothing. The +0.47 comes from `train_0398`, where the fix didn't fire: it hit the deadline in both runs and
+  finished a different amount of work. That is deadline timing noise. Kept on, since it is neutral on score and
+  helps the organizers' tie-break (call F1 without the state check). Run:
+  `reports/policy-ab-v1/asr-smallrun1-argv2-clarify11-alloc-hints-contact`.
 - [ ] **2. Recovery after an empty contact search (`--contact-recovery`).** No gold contact search in the training
   pool returns nothing, so an empty result means the query is wrong (ASR noise such as "ka Lan" or "Út Phan", or an
   honorific). The controller lists the contacts (a search without a query, which gold itself uses in 24 calls) and,
@@ -71,4 +78,6 @@ Not planned: missing calls (understanding errors), the email/chat convention of 
 | Run (ASR text, 200 validation cases) | Local score | Run |
 |---|---|---|
 | Starting point | 33.75 | `asr-smallrun1-argv2-clarify11-alloc-hints` |
-| + fix 1 | running | `asr-smallrun1-argv2-clarify11-alloc-hints-contact` |
+| + fix 1 (contact canonical) | 34.22 (fix effect ≈ 0; +0.50 is deadline noise) | `asr-smallrun1-argv2-clarify11-alloc-hints-contact` |
+| + fix 2 (contact recovery) | running | `asr-smallrun1-argv2-clarify11-alloc-hints-contact-recovery` |
+| + fix 4 (date hints) | queued | `asr-smallrun1-argv2-clarify11-alloc-hints-contact-recovery-dates` |
