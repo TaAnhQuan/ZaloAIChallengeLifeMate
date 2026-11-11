@@ -7,11 +7,16 @@ from pathlib import Path, PurePosixPath
 from .inputs import build_request
 
 
-SPLITS = ("train", "public_test")
+SPLITS = ("train", "public_test", "private_test")      # private_test: the grader's split, same layout as public_test
 
 
 def sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def model_dir_files(path):
+    """sha256 of every top-level file of a local model folder (identifies a fine-tuned ASR model)."""
+    return {p.name: sha(p) for p in sorted(Path(path).iterdir()) if p.is_file()}
 
 
 def resolve_audio(data_root, split, relative):

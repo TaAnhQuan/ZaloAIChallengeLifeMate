@@ -52,6 +52,14 @@ Plans are grouped by area. Save new plans as `plans/<area>/<TOPIC>.md` and link 
 ASR workstream (`asr/`):
 
 - `asr/HISTORY_ASR.md`: ASR workstream, ownership, output contract, and checks.
+- [`asr/ASR_FINETUNE_GUIDE.md`](asr/ASR_FINETUNE_GUIDE.md): step-by-step LoRA fine-tuning of PhoWhisper on the
+  training pool (scripts in `training_code/asr_finetune/`); LLM is not trained.
+- [`asr/ASR_ROUND2_PLAN.md`](asr/ASR_ROUND2_PLAN.md): round 2 (PhoWhisper-small): critical-slot metrics, label v2, recipe
+  sweep on a train-pool dev fold, prompt-conditioning prototype, final retrain; gated phases, reports in `reports/asr/`.
+  Superseded in part by the execution plan below (label v2 and prompting dropped).
+- [`asr/ASR_ROUND2_EXECUTION_PLAN.md`](asr/ASR_ROUND2_EXECUTION_PLAN.md): round 2 execution: tuned model into the release
+  path, ASR ceiling (gold and patched transcripts), cross-fitted transcripts, agent-side number and name parsing,
+  gated retraining, final verification; reports in `docs/asr_round2/` (final: `docs/ASR_ROUND2_FINAL_REPORT.md`).
 - The upstream index mentions `ASR_TASK1_PUBLIC_HISTORY.md`,
   `ASR_TASK2_PROVENANCE.md`, `ASR_LIBRARY_PLAN.md` and `ASR_HANDOFF_AGENT.md`;
   those files are not included in commit `1810885`. The available library

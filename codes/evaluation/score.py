@@ -62,7 +62,7 @@ def selected_ids(records, document, digest):
 
 def expected_hashes(replay_dir, *, dataset_sha256, kit_version, ids):
     summary_path, samples_path = replay_dir / "summary.json", replay_dir / "samples.jsonl"
-    summary = strict_json(summary_path.read_text())
+    summary = strict_json(summary_path.read_text(encoding="utf-8"))
     if summary.get("mode") != "gold_replay" or summary.get("records_sha256") != dataset_sha256:
         raise ValueError("gold replay dataset/mode provenance differs")
     if summary.get("kit_version") != kit_version:
@@ -177,19 +177,19 @@ def main(argv=None):
     if args.self_check and args.traces:
         parser.error("gold identity checks cannot use inference traces")
     records, digest = load_records(data / "train/train.jsonl")
-    spec = strict_json(args.spec.read_text())
+    spec = strict_json(args.spec.read_text(encoding="utf-8"))
     if spec.get("metric") != METRIC_VERSION:
         parser.error("scoring specification version differs")
-    ids_document = strict_json(args.ids_file.read_text()) if args.ids_file else None
+    ids_document = strict_json(args.ids_file.read_text(encoding="utf-8")) if args.ids_file else None
     ids = selected_ids(records, ids_document, digest)
     wanted = set(ids)
     selected = [r for r in records if r["id"] in wanted]
-    version = (data / "VERSION").read_text().strip() if (data / "VERSION").is_file() else None
+    version = (data / "VERSION").read_text(encoding="utf-8").strip() if (data / "VERSION").is_file() else None
     hashes = expected_hashes(args.replay_dir, dataset_sha256=digest, kit_version=version, ids=set(ids))
     catalog_path = data / "train/train_tools_catalog.json"
     if ids_document and ids_document.get("catalog_sha256", sha(catalog_path)) != sha(catalog_path):
         raise ValueError("ID manifest catalog provenance differs")
-    tools = catalog_tools(strict_json(catalog_path.read_text()))
+    tools = catalog_tools(strict_json(catalog_path.read_text(encoding="utf-8")))
     predictions = ([{"id": r["id"], "tool_calls": r["label"]["tool_calls"], "state_hash": hashes[r["id"]]} for r in selected]
                    if args.self_check else read_jsonl(args.predictions))
     traces = read_jsonl(args.traces) if args.traces else None
@@ -205,8 +205,8 @@ def main(argv=None):
         "replay_samples_sha256": sha(args.replay_dir / "samples.jsonl"), "spec_sha256": sha(args.spec),
         "source_sha256": {name: sha(Path(__file__).parent / name) for name in ("score.py", "matching.py")}}
     output.mkdir(parents=True)
-    (output / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n")
-    (output / "samples.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in scores))
+    (output / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (output / "samples.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in scores), encoding="utf-8")
     print(json.dumps({k: summary[k] for k in ("metric", "local_approximation", "n_samples", "local_score_100",
                                             "state_match_count", "strict_success_count")}, indent=2))
 

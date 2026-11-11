@@ -50,7 +50,7 @@ def main(argv=None):
     records, _, _ = selected_inputs(args.data_root, "train", args.ids_file)
     summary = {**recognition_metrics(records, rows), "provenance": provenance}
     output.mkdir(parents=True)
-    (output / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2, allow_nan=False) + "\n")
+    (output / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     print(json.dumps({"n_samples": len(rows), "recognition": summary["recognition"]}, indent=2))
 
 

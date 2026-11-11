@@ -1,0 +1,29 @@
+{
+  "limit": 3,
+  "prior_looks_not_counted": [
+    "round 1: small-run1 greedy WER on validation (reports/asr-ft-small-run1-validation.md)",
+    "Phase 1 (2026-11-09): small-run1 beam-5 + 5-best decode of validation (phase1 hyp_validation.jsonl)",
+    "prepare_asr + Ollama end-to-end run with small-run1 on validation (reports/validation-asr-small-ft-beam5)",
+    "baseline decodes of pretrained small, pretrained medium and OpenAI Whisper-small on validation"
+  ],
+  "looks": [
+    {
+      "n": 1,
+      "purpose": "A3 parity: infer on the validation ids",
+      "key": "reports\\round2-runs\\A3-parity-val",
+      "time": "2026-11-09T14:51:19"
+    },
+    {
+      "n": 2,
+      "purpose": "B fresh verified recognition run (hand-off sources changed after the 28.51 run)",
+      "key": "reports\\round2-runs\\B-validation-asr",
+      "time": "2026-11-09T16:28:16"
+    },
+    {
+      "n": 3,
+      "purpose": "G final model: validation decode (prepare_asr)",
+      "key": "reports\\round2-runs\\G-validation-asr",
+      "time": "2026-11-09T22:41:15"
+    }
+  ]
+}

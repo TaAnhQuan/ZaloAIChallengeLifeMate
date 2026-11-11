@@ -23,6 +23,7 @@ from .guards import GUARD_MODES
 from .demonstrations import load_demonstrations
 from .runtime import load_runtime
 from .prompts import PROTOCOLS, build_messages
+from .backend_select import add_backend_arguments, select_backend
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -104,11 +105,18 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prepare", action="store_true")
     parser.add_argument("--model", choices=("qwen3", "qwen3.5"))
-    parser.add_argument("--text-mode", choices=("gold", "cached_asr", "verified_asr"), default="gold")
+    parser.add_argument("--text-mode", choices=("gold", "cached_asr", "verified_asr", "patched"), default="gold")
     parser.add_argument("--recognition-run", type=Path)
+    parser.add_argument("--patched-transcripts", type=Path,
+                        help="EXPERIMENTAL with --text-mode patched: request texts with some tokens replaced by gold")
+    parser.add_argument("--number-hints", action="store_true",
+                        help="EXPERIMENTAL, default off: add deterministic number/time readings to the final user message")
+    parser.add_argument("--allow-experimental", action="store_true",
+                        help="required for --text-mode patched; the run is labelled experimental and never a submission")
     parser.add_argument("--protocol", choices=PROTOCOLS, default="grounded")
     parser.add_argument("--guard-mode", choices=GUARD_MODES, default="off")
     parser.add_argument("--constrain-json", action="store_true")
+    add_backend_arguments(parser)
     parser.add_argument("--demonstrations", type=Path)
     parser.add_argument("--size", type=int, default=30)
     parser.add_argument("--suite", type=Path, default=ROOT / "configs/agent_benchmark_ids.json")
@@ -121,8 +129,12 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.limit is not None and args.limit <= 0:
         parser.error("--limit must be positive")
-    if not args.prepare and (args.text_mode == "verified_asr") != (args.recognition_run is not None):
-        parser.error("--recognition-run is required exclusively with --text-mode verified_asr")
+    if not args.prepare and (args.text_mode in ("verified_asr", "patched")) != (args.recognition_run is not None):
+        parser.error("--recognition-run is required exclusively with --text-mode verified_asr or patched")
+    if not args.prepare and (args.text_mode == "patched") != (args.patched_transcripts is not None):
+        parser.error("--patched-transcripts is required exclusively with --text-mode patched")
+    if args.text_mode == "patched" and not args.allow_experimental:
+        parser.error("--text-mode patched is an experiment that reads gold-derived text; add --allow-experimental")
     records_path = ROOT / "data/train/train.jsonl"
     records = read_jsonl(records_path)
     if args.prepare:
@@ -140,10 +152,10 @@ def main(argv=None):
         parser.error("output must be outside organizer data")
     if output.exists() and any(output.iterdir()):
         parser.error("use a fresh output directory to preserve previous results")
-    suite = json.loads(args.suite.read_text())
+    suite = json.loads(args.suite.read_text(encoding="utf-8"))
     if suite["dataset_sha256"] != sha(records_path):
         parser.error("frozen suite dataset changed")
-    replay_summary = json.loads((ROOT / "reports/gold-replay/summary.json").read_text())
+    replay_summary = json.loads((ROOT / "reports/gold-replay/summary.json").read_text(encoding="utf-8"))
     if replay_summary["records_sha256"] != sha(records_path):
         parser.error("gold replay dataset provenance differs")
     hashes = {r["id"]: r["expected_state_hash"] for r in read_jsonl(ROOT / "reports/gold-replay/samples.jsonl")
@@ -157,7 +169,7 @@ def main(argv=None):
     if not ids or len(ids) != len(set(ids)):
         parser.error("empty or duplicate suite ids")
     catalog_path = ROOT / "data/train/train_tools_catalog.json"
-    catalog = json.loads(catalog_path.read_text())
+    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
     if "catalog_sha256" in suite and suite["catalog_sha256"] != sha(catalog_path):
         parser.error("frozen suite catalog changed")
     if suite.get("source_split", "train") != "train":
@@ -170,11 +182,19 @@ def main(argv=None):
             dataset_sha256=sha(records_path), catalog_sha256=sha(catalog_path))
     transcript_provenance = {}
     verified_requests = {}
-    if args.text_mode == "verified_asr":
+    if args.text_mode in ("verified_asr", "patched"):
         from .recognition import load_recognition
         # Validate the whole frozen selection even when --limit previews a subset.
-        verified_requests, _, transcript_provenance = load_recognition(args.recognition_run,
+        verified_requests, recognition_rows, transcript_provenance = load_recognition(args.recognition_run,
             data_root=ROOT / "data", split="train", ids_file=args.suite)
+        if args.text_mode == "patched":
+            from .patched_text import load_patched, patched_requests
+            from .recognition import selected_inputs
+            selected, _, _ = selected_inputs(ROOT / "data", "train", args.suite)
+            patched = load_patched(args.patched_transcripts)
+            verified_requests = patched_requests(selected, catalog, recognition_rows, patched, data_root=ROOT / "data")
+            transcript_provenance = {**transcript_provenance, "experimental": "patched request text",
+                                     "patched_sha256": sha(args.patched_transcripts)}
     if args.text_mode == "cached_asr":
         final_path, history_path = ROOT / "asr_output/train_final.jsonl", ROOT / "asr_output/train_history.jsonl"
         final = {r["id"]: r["text"] for r in read_jsonl(final_path)}
@@ -189,20 +209,18 @@ def main(argv=None):
             parser.error(f"missing verified expected hash for {sid}")
         if args.text_mode == "gold":
             requests[sid] = build_train_diagnostic_request(record, split="train", catalog=catalog)
-        elif args.text_mode == "verified_asr":
+        elif args.text_mode in ("verified_asr", "patched"):
             requests[sid] = verified_requests[sid]
         else:
             texts = {i: history[(sid, i)] for i, turn in enumerate(record["history"]) if turn["role"] == "user"}
             requests[sid] = build_request(record, request_text=final[sid], history_text=texts, catalog=catalog)
     runtime = load_runtime(ROOT / "data", "train")
-    from .backend import TransformersBackend
-    backend = TransformersBackend(args.model, constrain_json=args.constrain_json,
-                                 kernel_profile=str(args.kernel_profile.resolve()) if args.kernel_profile else None)
+    backend = select_backend(args)
     argument_policy = ArgumentPolicy.load(args.argument_policy) if args.argument_policy else None
     clarification_policy = ClarificationPolicy.load(args.clarification_policy) if args.clarification_policy else None
     initial_prompt_tokens = {}
     for sid, request in requests.items():
-        messages = build_messages(request, args.protocol, demonstrations=demonstrations)
+        messages = build_messages(request, args.protocol, demonstrations=demonstrations, number_hints=args.number_hints)
         prompt = backend.tokenizer.apply_chat_template(messages, tokenize=False,
             add_generation_prompt=True, enable_thinking=False)
         count = len(backend.tokenizer(prompt, add_special_tokens=False)["input_ids"])
@@ -214,7 +232,9 @@ def main(argv=None):
                      max_new_tokens=64, deadline=time.monotonic() + 120)
     backend.generations.clear()
     output.mkdir(parents=True, exist_ok=True)
-    provenance = {**backend.provenance, "text_mode": args.text_mode, "suite_sha256": sha(args.suite),
+    provenance = {**backend.provenance, "text_mode": args.text_mode, "experimental": args.text_mode == "patched",
+                  "number_hints": args.number_hints,
+                  "suite_sha256": sha(args.suite),
                   "protocol": args.protocol,
                   "guard_mode": args.guard_mode,
                   "kernel_profile_sha256": sha(args.kernel_profile) if args.kernel_profile else None,
@@ -230,8 +250,8 @@ def main(argv=None):
                   "scope": suite.get("scope", "frozen train validation; local diagnostics"), "metric": "strict diagnostics, not official fuzzy F1",
                   "timing": "prebuilt text; excludes ASR and model load; controller/generation/tools included"}
     provenance["source_sha256"] = {name: sha(Path(__file__).parent / name)
-                                    for name in ("backend.py", "benchmark.py", "runner.py", "inputs.py", "actions.py", "prompts.py", "constraints.py", "guards.py", "demonstrations.py", "argument_policy.py", "clarification_policy.py", "kernel_profile.py")}
-    (output / "manifest.json").write_text(json.dumps(provenance, ensure_ascii=False, indent=2) + "\n")
+                                    for name in ("backend.py", "backend_select.py", "benchmark.py", "runner.py", "inputs.py", "actions.py", "prompts.py", "constraints.py", "guards.py", "demonstrations.py", "argument_policy.py", "clarification_policy.py", "kernel_profile.py")}
+    (output / "manifest.json").write_text(json.dumps(provenance, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     rows = []
     for i, sid in enumerate(ids, 1):
         backend.torch.cuda.reset_peak_memory_stats()
@@ -247,6 +267,7 @@ def main(argv=None):
                             env_factory=env_factory,
                             limits=Limits(seconds=args.seconds), protocol=args.protocol,
                             guard_mode=args.guard_mode, demonstrations=demonstrations,
+                            release=backend.is_production, number_hints=args.number_hints,
                             argument_policy=argument_policy, clarification_policy=clarification_policy)
         metrics = strict_metrics(result.submission, indexed[sid]["label"]["tool_calls"], hashes[sid])
         row = {"id": sid, **metrics, "status": result.status, "termination_reason": result.termination_reason,
@@ -263,7 +284,7 @@ def main(argv=None):
             handle.write(json.dumps(asdict(result), ensure_ascii=False) + "\n")
         summary = {**summarize(rows), "provenance": provenance,
                    "peak_allocated_gib": max(r["peak_allocated_gib"] for r in rows)}
-        (output / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n")
+        (output / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(f"{args.model} {args.text_mode} {i}/{len(ids)} {sid}: strict={metrics['strict_calls_and_state']} "
               f"state={metrics['state_match']} {result.termination_reason} {result.elapsed_seconds:.2f}s", flush=True)
 

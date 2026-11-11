@@ -6,7 +6,7 @@ import math
 from pathlib import Path
 
 from .asr_worker import ASR_MODEL, ASR_REVISION
-from .audio_inputs import make_audio_jobs, recognized_request, sha
+from .audio_inputs import make_audio_jobs, model_dir_files, recognized_request, sha
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -65,9 +65,26 @@ def selected_inputs(data_root, split, ids_file):
     return [r for r in records if r["id"] in wanted], read_json(catalog_path), selection
 
 
+def _custom_model(metadata):
+    """(dir, beams) of a development run with a fine-tuned local ASR folder, else None. Checks the folder's files."""
+    custom = metadata.get("custom_model")
+    if custom is None:
+        return None
+    if (not isinstance(custom, dict) or set(custom) != {"dir", "files_sha256", "beams"} or
+            not isinstance(custom["dir"], str) or type(custom["beams"]) is not int or custom["beams"] < 1 or
+            not isinstance(custom["files_sha256"], dict) or not custom["files_sha256"]):
+        raise ValueError("invalid custom ASR model record")
+    folder = Path(custom["dir"])
+    if not folder.is_dir() or model_dir_files(folder) != custom["files_sha256"]:
+        raise ValueError("custom ASR model folder is missing or changed; regenerate recognition")
+    return custom["dir"], custom["beams"]
+
+
 def validate_worker(metadata, jobs_path):
-    expected = {"model_id": ASR_MODEL, "revision": ASR_REVISION, "language": "vi",
-                "seed": 0, "do_sample": False, "num_beams": 1, "cache_reuse": False,
+    custom = _custom_model(metadata)
+    model_id, revision, beams = (ASR_MODEL, ASR_REVISION, 1) if custom is None else (custom[0], None, custom[1])
+    expected = {"model_id": model_id, "revision": revision, "language": "vi",
+                "seed": 0, "do_sample": False, "num_beams": beams, "cache_reuse": False,
                 "jobs_sha256": sha(jobs_path),
                 "batch_policy": "min(sample_clips, configured_batch_size)"}
     for key, value in expected.items():
@@ -79,9 +96,9 @@ def validate_worker(metadata, jobs_path):
     if type(metadata.get("batch_size")) is not int or metadata["batch_size"] <= 0:
         raise ValueError("invalid ASR batch size")
     settings = metadata.get("library_settings", {})
-    expected_settings = {"model": ASR_MODEL, "revision": ASR_REVISION, "local_model": False,
+    expected_settings = {"model": model_id, "revision": revision, "local_model": custom is not None,
                          "language": "vi", "device": device, "offline": True, "determinism_seed": 0,
-                         "decoding": {"task": "transcribe", "do_sample": False, "num_beams": 1, "language": "vi"}}
+                         "decoding": {"task": "transcribe", "do_sample": False, "num_beams": beams, "language": "vi"}}
     for key, value in expected_settings.items():
         if json.dumps(settings.get(key), sort_keys=True) != json.dumps(value, sort_keys=True):
             raise ValueError(f"ASR library {key} differs")

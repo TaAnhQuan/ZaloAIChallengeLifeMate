@@ -132,6 +132,9 @@ model cutoffs. On the public draft (old batch path), 20 of 634 rows exceeded 30 
 | [ ] | Try to lower WER (about 35% on current and history audio); one change at a time, new output filename per setting. **Hand over by Nov 13** so the agent side can re-measure before the Nov 14 freeze | [codes/zaic_asr/model.py](../../codes/zaic_asr/model.py), [config.py](../../codes/zaic_asr/config.py); reports from [codes/asr_tools/](../../codes/asr_tools/) |
 | [ ] | Record the exact PhoWhisper-small parameter count (the report uses about 0.24B) | `ASR.settings()` in [codes/zaic_asr/model.py](../../codes/zaic_asr/model.py) and `configs/mvp.json` |
 | [ ] | Expose the resolved HF revision in `ASR.settings()` so the agent worker stops reading the private `_pipe` | `POST_ASR_UPDATE_PLAN.md`, "Boundary and follow-ups" |
+| [x] | ASR switched to `vinai/PhoWhisper-medium` (763,857,920 parameters, revision `55a7e3eb…`, Nov 7); old small-model caches deleted | [codes/zaic_asr/config.py](../../codes/zaic_asr/config.py) |
+| [ ] | Re-run validation ASR, WER and the agent baseline with the medium model (new output folders) and compare with the small-model numbers | commands in the architecture report section 7 |
+| [x] | ASR release model is **small-run1** (PhoWhisper-small + LoRA, beam 5), validation WER 13.2%; hub default stays PhoWhisper-medium. Weights: private HF repo `ZaloAIChallengeTeam/lifemate-phowhisper-small-lora-merged` @ `d54d58d1`, verified against `saved_models/asr/model_manifest.json` | [docs/ASR_ROUND2_FINAL_REPORT.md](../../docs/ASR_ROUND2_FINAL_REPORT.md) |
 
 ## E. Submission and sign-off (owner: TaAnhQuan)
 

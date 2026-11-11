@@ -143,7 +143,8 @@ class AudioInferenceTests(unittest.TestCase):
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
                 select_records(rows, **kwargs)
 
-    def run_cli(self, *, filtered=False, worker_error=False, snapshot_error=False):
+    def run_cli(self, *, filtered=False, worker_error=False, snapshot_error=False, ollama_url=None, extra=(),
+                worker_metadata=None, calls=None):
         source = self.data / "public_test/public_test.jsonl"
         source.write_text(json.dumps(self.record) + "\n")
         (source.parent / "public_test_tools_catalog.json").write_text(json.dumps(CATALOG))
@@ -160,23 +161,31 @@ class AudioInferenceTests(unittest.TestCase):
             envs.append((split, sid, root))
             return Env(bad_snapshot=snapshot_error)
         def worker(command, **kwargs):
+            if calls is not None:
+                calls.append(command)
             if worker_error:
                 raise subprocess.CalledProcessError(1, command)
-            jobs = json.loads(Path(command[command.index("--jobs") + 1]).read_text())
+            jobs_path = Path(command[command.index("--jobs") + 1])
+            jobs = json.loads(jobs_path.read_text())
             output = Path(command[command.index("--output-dir") + 1])
             output.mkdir()
             row = self.recognized()
             self.assertEqual(jobs, self.jobs())
             (output / "recognized.jsonl").write_text(json.dumps(row) + "\n")
-            (output / "manifest.json").write_text(json.dumps({"fixture": True}))
+            metadata = worker_metadata(command, jobs_path) if worker_metadata else {"fixture": True}
+            (output / "manifest.json").write_text(json.dumps(metadata))
         output = self.root / "output"
         args = ["--data-root", str(self.data), "--split", "public_test", "--output-dir", str(output),
                 "--asr-python", str(Path(__file__)),  # Existence only; subprocess is mocked.
-                "--demonstrations", str(ROOT / "configs/agent_demonstrations_v1.json")]
+                "--demonstrations", str(ROOT / "configs/agent_demonstrations_v1.json"),
+                *(["--backend", "transformers"] if ollama_url is None else   # never pick the real Ollama by accident
+                  ["--backend", "ollama", "--ollama-url", ollama_url])]
+        args += list(extra)
         if filtered:
             args += ["--limit", "1"]
         with patch("codes.agent.infer.subprocess.run", side_effect=worker), \
              patch("codes.agent.backend.TransformersBackend", return_value=backend), \
+             patch("codes.agent.backend_select.runtime_snapshot_status", return_value=(True, [])), \
              patch("codes.agent.infer.load_runtime", return_value=SimpleNamespace(ToolEnv=environment)):
             if worker_error:
                 with self.assertRaises(subprocess.CalledProcessError): main(args)
@@ -186,6 +195,90 @@ class AudioInferenceTests(unittest.TestCase):
                 main(args)
         return output, envs, backend
 
+    # ---- fine-tuned ASR folder (--asr-model-dir): verified before and after the ASR stage, fail closed ----
+    def make_model_dir(self, name="tuned"):
+        import struct
+        from codes.agent.asr_model_manifest import MANIFEST_NAME, build_manifest
+        folder = self.root / name
+        folder.mkdir()
+        header = json.dumps({"w": {"dtype": "F16", "shape": [2, 3], "data_offsets": [0, 12]}}).encode()
+        (folder / "model.safetensors").write_bytes(struct.pack("<Q", len(header)) + header + b"\0" * 12)
+        (folder / "config.json").write_text("{}")
+        manifest = build_manifest(folder, base_model="vinai/PhoWhisper-small", base_revision="a" * 40)
+        (folder / MANIFEST_NAME).write_text(json.dumps(manifest))
+        return folder
+
+    def custom_metadata(self, command, jobs_path, *, beams=None, files=None):
+        """Worker manifest the real worker would write for a custom folder (valid for recognition.validate_worker)."""
+        from codes.agent.audio_inputs import model_dir_files, sha
+        from codes.agent.recognition import ASR_FILES
+        folder = command[command.index("--model-dir") + 1]
+        beams = int(command[command.index("--beams") + 1]) if beams is None else beams
+        versions = {"torch": "fixture", "transformers": "fixture", "numpy": "fixture", "scipy": "fixture"}
+        return {"model_id": folder, "revision": None, "language": "vi", "device": "cuda:0", "dtype": "float16",
+                "seed": 0, "do_sample": False, "num_beams": beams, "cache_reuse": False, "batch_size": 8,
+                "jobs_sha256": sha(jobs_path), "batch_policy": "min(sample_clips, configured_batch_size)",
+                **{k: versions[k] for k in ("torch", "transformers", "numpy")},
+                "library_settings": {"model": folder, "revision": None, "local_model": True, "language": "vi",
+                    "device": "cuda:0", "offline": True, "determinism_seed": 0, "versions": versions,
+                    "decoding": {"task": "transcribe", "do_sample": False, "num_beams": beams, "language": "vi"}},
+                "asr_source_sha256": {name: sha(ROOT / "codes/zaic_asr" / name) for name in ASR_FILES},
+                "custom_model": {"dir": folder, "files_sha256": files or model_dir_files(folder), "beams": beams}}
+
+    def test_custom_asr_model_is_verified_passed_to_the_worker_and_recorded(self):
+        folder, calls = self.make_model_dir(), []
+        output, envs, _ = self.run_cli(extra=["--asr-model-dir", str(folder), "--asr-beams", "5"],
+                                       worker_metadata=self.custom_metadata, calls=calls)
+        command = calls[0]
+        self.assertEqual(command[command.index("--model-dir") + 1], str(folder.resolve()))
+        self.assertEqual(command[command.index("--beams") + 1], "5")
+        summary = json.loads((output / "summary.json").read_text())
+        self.assertEqual(summary["asr_custom_model"]["beams"], 5)
+        self.assertEqual(summary["asr_custom_model"]["parameter_count"], 6)
+        self.assertEqual(len(envs), 1)
+
+    def test_default_asr_path_is_unchanged_without_the_new_flags(self):
+        calls = []
+        output, _, _ = self.run_cli(calls=calls)
+        self.assertNotIn("--model-dir", calls[0])
+        self.assertNotIn("--beams", calls[0])
+        self.assertNotIn("asr_custom_model", json.loads((output / "summary.json").read_text()))
+        self.assertNotIn("asr_custom_model", json.loads((output / "manifest.json").read_text()))
+
+    def test_tampered_missing_or_unlisted_model_files_stop_before_any_asr_work(self):
+        folder = self.make_model_dir()
+        (folder / "config.json").write_text('{"changed": true}')
+        calls = []
+        with self.assertRaises(SystemExit):
+            self.run_cli(extra=["--asr-model-dir", str(folder)], worker_metadata=self.custom_metadata, calls=calls)
+        self.assertEqual(calls, [])
+        folder = self.make_model_dir("tuned2")
+        (folder / "extra.bin").write_bytes(b"x")
+        with self.assertRaises(SystemExit):
+            self.run_cli(extra=["--asr-model-dir", str(folder)], worker_metadata=self.custom_metadata, calls=calls)
+        folder = self.make_model_dir("tuned3")
+        (folder / "model_manifest.json").unlink()
+        with self.assertRaises(SystemExit):
+            self.run_cli(extra=["--asr-model-dir", str(folder)], worker_metadata=self.custom_metadata, calls=calls)
+        self.assertEqual(calls, [])
+
+    def test_beams_or_manifest_without_a_model_folder_are_refused(self):
+        for extra in (["--asr-beams", "5"], ["--asr-model-manifest", str(self.root / "m.json")]):
+            with self.subTest(extra=extra), self.assertRaises(SystemExit):
+                self.run_cli(extra=extra, calls=[])
+
+    def test_worker_reporting_other_beams_or_files_blocks_environments(self):
+        folder = self.make_model_dir()
+        with self.assertRaisesRegex(ValueError, "different model folder or beam width"):
+            self.run_cli(extra=["--asr-model-dir", str(folder), "--asr-beams", "5"],
+                         worker_metadata=lambda c, j: self.custom_metadata(c, j, beams=1))
+        import shutil
+        shutil.rmtree(self.root / "output", ignore_errors=True)         # run_cli always writes to the same folder
+        forged = {"model.safetensors": "0" * 64, "config.json": "0" * 64}
+        with self.assertRaises(ValueError):
+            self.run_cli(extra=["--asr-model-dir", str(folder)],
+                         worker_metadata=lambda c, j: self.custom_metadata(c, j, files=forged))
+
     def test_full_public_cli_works_without_training_files_and_covers_inputs(self):
         output, envs, backend = self.run_cli()
         self.assertFalse((self.data / "train").exists())
@@ -194,6 +287,55 @@ class AudioInferenceTests(unittest.TestCase):
         self.assertEqual(json.loads((output / "summary.json").read_text())["complete_public_coverage"], True)
         self.assertNotIn("DO_NOT_USE", json.dumps(backend.messages))
         self.assertEqual(json.loads((output / "checkpoint.jsonl").read_text())["result"]["submission"]["tool_calls"], [])
+
+    def test_local_ollama_model_is_used_and_a_full_public_run_only_writes_a_preview(self):
+        from tests.test_agent_ollama_backend import FakeOllama, tag_entry
+        server = FakeOllama({"qwen3.5:4b": tag_entry("qwen3.5:4b", "4.7B")})
+        self.addCleanup(server.close)
+        output, envs, backend = self.run_cli(ollama_url=server.url)
+        self.assertTrue((output / "preview.jsonl").is_file())
+        self.assertFalse((output / "submission.jsonl").exists())
+        summary = json.loads((output / "summary.json").read_text())
+        self.assertFalse(summary["complete_public_coverage"])
+        self.assertFalse(summary["production_backend"])
+        manifest = json.loads((output / "manifest.json").read_text())
+        self.assertEqual(manifest["backend"], {"kind": "ollama", "model": "qwen3.5:4b", "production": False,
+                                              "dev_submission": False})
+        self.assertEqual(backend.messages, [])      # the patched Transformers backend was never used
+        self.assertTrue(server.requests)
+
+    def test_dev_submission_flag_writes_a_marked_submission_from_a_small_ollama_model(self):
+        from tests.test_agent_ollama_backend import FakeOllama, tag_entry
+        server = FakeOllama({"qwen3.5:4b": tag_entry("qwen3.5:4b", "4.2B")})
+        self.addCleanup(server.close)
+        output, envs, backend = self.run_cli(ollama_url=server.url, extra=["--dev-submission"])
+        self.assertTrue((output / "submission.jsonl").is_file())
+        self.assertTrue((output / "traces.jsonl").is_file())
+        summary = json.loads((output / "summary.json").read_text())
+        self.assertEqual((summary["artifact"], summary["production_backend"], summary["dev_submission"]),
+                         ("submission.jsonl", False, True))
+        self.assertTrue(json.loads((output / "manifest.json").read_text())["backend"]["dev_submission"])
+
+    def test_dev_submission_is_refused_for_a_model_at_or_above_the_llm_limit_before_any_asr_work(self):
+        from tests.test_agent_ollama_backend import FakeOllama, tag_entry
+        server = FakeOllama({"qwen3.5:9b": tag_entry("qwen3.5:9b", "9.7B")})
+        self.addCleanup(server.close)
+        output = self.root / "output"
+        with patch("codes.agent.infer.subprocess.run", side_effect=AssertionError("ASR must not start")):
+            with self.assertRaises(SystemExit):
+                main(["--data-root", str(self.data), "--split", "public_test", "--output-dir", str(output),
+                      "--asr-python", str(Path(__file__)), "--backend", "ollama", "--ollama-url", server.url,
+                      "--ollama-model", "qwen3.5:9b", "--dev-submission"])
+        self.assertFalse(output.exists())
+
+    def test_incomplete_runtime_model_stops_before_any_asr_work_or_output(self):
+        output = self.root / "output"
+        with patch("codes.agent.infer.subprocess.run", side_effect=AssertionError("ASR must not start")), \
+             patch("codes.agent.backend_select.runtime_snapshot_status", return_value=(False, ["shard-1"])):
+            with self.assertRaisesRegex(SystemExit, "shard-1"):
+                main(["--data-root", str(self.data), "--split", "public_test", "--output-dir", str(output),
+                      "--asr-python", str(Path(__file__)), "--backend", "transformers"])
+        self.assertFalse(output.exists())
 
     def test_filtered_public_run_can_only_export_preview(self):
         output, envs, _ = self.run_cli(filtered=True)

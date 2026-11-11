@@ -41,6 +41,9 @@ class TransformersBackend:
         torch.backends.cudnn.deterministic = True
         torch.use_deterministic_algorithms(True)
         torch.set_num_threads(8)
+        self.sdpa_policy = os.environ.get("ZAC_SDPA_POLICY", "flash")
+        if self.sdpa_policy not in ("flash", "auto"):
+            raise ValueError("ZAC_SDPA_POLICY must be 'flash' or 'auto'")
         self.torch, self.transformers = torch, transformers
         self.model_id, self.revision = MODELS[model]
         self.context_limit = context_limit
@@ -77,7 +80,9 @@ class TransformersBackend:
                            "transformers": transformers.__version__, "torch": torch.__version__,
                            "gpu": torch.cuda.get_device_name(), "quantization": "NF4 double-quant",
                            "compute_dtype": "bfloat16", "seed": 0, "do_sample": False,
-                           "sdpa_backend": "FLASH_ATTENTION only", "disable_compile": True,
+                           "sdpa_backend": ("FLASH_ATTENTION only" if self.sdpa_policy == "flash" else
+                                            "FLASH_ATTENTION > EFFICIENT_ATTENTION > MATH (first available)"),
+                           "disable_compile": True,
                            "enable_thinking": False, "context_limit": context_limit,
                            "cuda_alloc_conf": os.environ.get("PYTORCH_CUDA_ALLOC_CONF"),
                            "constrain_json": constrain_json,
@@ -143,8 +148,13 @@ class TransformersBackend:
                     audit_record["prefill"] = {"last_logits": tensor_digest(result.logits[:, -1, :], torch),
                                                "kernels": kernel_state()}
             hook = self.model.register_forward_hook(first_forward)
+        # ZAC_SDPA_POLICY=flash (default, unchanged): FlashAttention only, fails explicitly where it is missing.
+        # ZAC_SDPA_POLICY=auto: FlashAttention when the build and GPU have it, else memory-efficient, else math (deterministic
+        # priority order). Needed on Windows builds of PyTorch (no flash kernels) and as a safety net on untested GPUs.
+        allowed = ([SDPBackend.FLASH_ATTENTION] if self.sdpa_policy == "flash"
+                   else [SDPBackend.FLASH_ATTENTION, SDPBackend.EFFICIENT_ATTENTION, SDPBackend.MATH])
         try:
-            with torch.inference_mode(), sdpa_kernel(SDPBackend.FLASH_ATTENTION):
+            with torch.inference_mode(), sdpa_kernel(allowed):
                 generated = self.model.generate(
                     **encoded, do_sample=False, num_beams=1, max_new_tokens=max_new_tokens,
                     use_cache=True, disable_compile=True, pad_token_id=self.tokenizer.eos_token_id,

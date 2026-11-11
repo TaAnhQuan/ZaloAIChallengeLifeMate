@@ -1,0 +1,17 @@
+﻿# DRAFT: minimal pins for the agent environment (versions taken from .runtime/agent-venv on the dev machine, 2026-11-09).
+# codes/agent imports torch, transformers and lmformatenforcer; NF4 loading needs bitsandbytes and accelerate.
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.7.1+cu128
+transformers==5.22.1
+huggingface_hub==2.4.0
+tokenizers==0.23.3
+safetensors==0.8.0
+accelerate==1.15.0
+bitsandbytes==0.50.2
+lm-format-enforcer==0.11.3
+interegular==0.3.3
+pydantic==2.14.2
+numpy==2.5.4
+# Transformers asks for this: without it the 24 linear-attention layers of Qwen3.5 run in slow reference PyTorch
+# (Linux only; needs triton, which ships with the Linux torch wheel). Pin the version that gets installed after the first build.
+flash-linear-attention

@@ -50,8 +50,13 @@ def _atomic_jsonl(path: Path, rows):
             temporary.unlink(missing_ok=True)
 
 
-def write_results(results, *, output_dir: Path, expected_ids, complete: bool = False) -> Path:
+def write_results(results, *, output_dir: Path, expected_ids, complete: bool = False,
+                  allow_non_production: bool = False) -> Path:
     """Preview permits fixture backends; complete release requires real backends.
+
+    `allow_non_production` (explicit opt-in, used by `infer --dev-submission`) writes the complete
+    `submission.jsonl` from a development backend such as a local Ollama model. The caller must record that
+    the file is not a release artifact.
 
     Failed samples with trustworthy snapshots remain present with failures in the
     trace; missing snapshots block export. Caller supplies IDs from actual inputs.
@@ -60,7 +65,7 @@ def write_results(results, *, output_dir: Path, expected_ids, complete: bool = F
     results = list(results)
     if not results or any(result.submission is None for result in results):
         raise ValueError("cannot export empty run or untrusted/missing snapshots")
-    if complete and any(not result.production_backend for result in results):
+    if complete and not allow_non_production and any(not result.production_backend for result in results):
         raise ValueError("complete submission requires production backends")
     rows = [result.submission for result in results]
     validate_rows(rows, expected_ids)

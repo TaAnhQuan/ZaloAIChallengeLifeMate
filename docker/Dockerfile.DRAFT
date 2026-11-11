@@ -1,0 +1,31 @@
+# DRAFT. Build and run were only tried on the development machine (RTX 3060); the grader GPU is a Blackwell RTX 5090.
+# Follows reports/asr/round2/docker_requirements.md (organizer guide, 2026): CUDA base <= 13.2, fully offline at run time,
+# models inside the image, /data (read-only) in, /result/submission.jsonl out, jupyterlab installed.
+# Ubuntu 24.04 is used because the pinned numpy 2.5.4 / scipy 1.18.1 need Python 3.12 (Ubuntu 22.04 ships 3.10).
+# Build context = repository root (.dockerignore keeps it small).   docker build -f docker/Dockerfile.DRAFT -t zac2026-TEAM:v1 .
+# saved_models/asr (tuned PhoWhisper-small + model_manifest.json) and saved_models/hf (pinned Qwen3.5-4B, HF cache layout) must exist
+# in the context for the final image; for dry runs leave them empty and mount the real folders with `-v`.
+FROM nvidia/cuda:13.2.0-devel-ubuntu24.04
+
+ENV DEBIAN_FRONTEND=noninteractive PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
+    HF_HOME=/code/saved_models/hf HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
+    ZAC_ASR_MODEL_DIR=/code/saved_models/asr ZAC_ASR_BEAMS=5 ZAC_SDPA_POLICY=auto
+
+RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv python3-pip ffmpeg libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Two environments, as on the dev machine: the ASR library is pinned to transformers 4.57.1, the agent runs transformers 5.22.1.
+COPY docker/requirements-asr.txt docker/requirements-agent.txt /tmp/
+RUN python3 -m venv /opt/venv-asr   && /opt/venv-asr/bin/pip install --no-cache-dir -r /tmp/requirements-asr.txt
+RUN python3 -m venv /opt/venv-agent && /opt/venv-agent/bin/pip install --no-cache-dir -r /tmp/requirements-agent.txt \
+    && /opt/venv-agent/bin/pip install --no-cache-dir jupyterlab
+
+# Code and ONLY the inference weights (the base model of the training run stays out of the image):
+COPY codes /code/codes
+COPY configs /code/configs
+COPY training_code /code/training_code
+COPY docker/predict.sh docker/start_jupyter.sh docker/predict.py docker/predict_notebook.ipynb /code/
+COPY saved_models /code/saved_models
+
+WORKDIR /code
+CMD ["bash", "/code/predict.sh"]

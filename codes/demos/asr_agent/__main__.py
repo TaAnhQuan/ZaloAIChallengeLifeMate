@@ -43,6 +43,15 @@ def check_ollama(url: str, model: str) -> None:
                          f"Run `ollama pull {model}`.")
 
 
+def default_model(url: str, fallback: str = "qwen3.5:9b") -> str:
+    """First installed tag of backend_select.PREFERRED_LOCAL_TAGS (comment that list out to disable), else fallback."""
+    sys.path.insert(0, str(PROJECT_ROOT))
+    from codes.agent.backend_select import PREFERRED_LOCAL_TAGS
+    from codes.agent.ollama_backend import list_models
+    installed = list_models(url) or {}
+    return next((tag for tag in PREFERRED_LOCAL_TAGS if tag in installed), fallback)
+
+
 def ollama_url(args) -> str:
     host = args.ollama_url or os.environ.get("OLLAMA_HOST") or "127.0.0.1:11434"
     host = host.strip()
@@ -88,7 +97,8 @@ def main(argv=None) -> int:
     ap.add_argument("question", nargs="?", help="what to ask the agent")
     ap.add_argument("--interactive", action="store_true", help="chat until an empty line")
     ap.add_argument("--bench", type=int, metavar="N", help="time single/batch/threads on N public-test clips (no LLM)")
-    ap.add_argument("--model", default="qwen3.5:9b")
+    ap.add_argument("--model", default=None,
+                    help="Ollama tag (default: the first PREFERRED_LOCAL_TAGS entry installed, else qwen3.5:9b)")
     ap.add_argument("--ollama-url", default=None, help="default http://localhost:11434")
     ap.add_argument("--think", action="store_true", help="let the model use its reasoning mode (slower)")
     ap.add_argument("--data-root", default=str(PROJECT_ROOT / "data"))
@@ -104,6 +114,8 @@ def main(argv=None) -> int:
         url = ollama_url(args)
         os.environ["NO_PROXY"] = ",".join(filter(None, [os.environ.get("NO_PROXY"), "localhost,127.0.0.1,::1"]))
         os.environ["no_proxy"] = os.environ["NO_PROXY"]
+        args.model = args.model or default_model(url)
+        print(f"LLM: {args.model}", flush=True)
         check_ollama(url, args.model)
     asr = make_asr(args)
     if args.bench:

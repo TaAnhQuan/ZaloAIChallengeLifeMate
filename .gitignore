@@ -9,3 +9,33 @@ asr_output/*history*.jsonl
 asr_output/*history*.meta.json
 asr_output/*final_verified*.jsonl
 asr_output/*final_verified*.meta.json
+
+# Model weights and caches (shipped to the image from saved_models/, never committed; see saved_models/README.md)
+saved_models/asr/*
+!saved_models/asr/.gitkeep
+!saved_models/asr/model_manifest.json
+saved_models/hf/*
+!saved_models/hf/.gitkeep
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.ckpt
+*.gguf
+
+# Data and bulky generated outputs that are not needed in the repository
+*.wav
+*.mp3
+*.flac
+*.zip
+*.tar
+*.tar.gz
+*.log
+*.log.err
+*.lock
+.cache/
+.ipynb_checkpoints/
+asr_output/**/*.tmp
+submission.jsonl
+**/submission.jsonl
+.claude/settings.local.json

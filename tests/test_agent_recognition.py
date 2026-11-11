@@ -62,10 +62,57 @@ class RecognitionTests(unittest.TestCase):
                  "asr_seconds": 0.1, "peak_allocated_gib": None} for j in jobs]
         (out / "recognized.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
 
-    def prepare(self, worker=None):
+    def prepare(self, worker=None, extra=()):
         with patch("codes.agent.prepare_asr.subprocess.run", side_effect=worker or self.worker):
             main(["--data-root", str(self.data), "--split", "train", "--ids-file", str(self.ids),
-                  "--asr-python", sys.executable, "--asr-device", "cpu", "--output-dir", str(self.output)])
+                  "--asr-python", sys.executable, "--asr-device", "cpu", "--output-dir", str(self.output), *extra])
+
+    def custom_worker(self, command, **kwargs):
+        """Like `worker`, but records a fine-tuned local ASR folder decoded with beam search."""
+        from codes.agent.audio_inputs import model_dir_files
+        self.worker(command)
+        out = Path(command[command.index("--output-dir") + 1])
+        folder, beams = command[command.index("--model-dir") + 1], int(command[command.index("--beams") + 1])
+        metadata = json.loads((out / "manifest.json").read_text())
+        metadata.update(model_id=folder, revision=None, num_beams=beams,
+                        custom_model={"dir": folder, "files_sha256": model_dir_files(folder), "beams": beams})
+        metadata["library_settings"].update(model=folder, revision=None, local_model=True)
+        metadata["library_settings"]["decoding"]["num_beams"] = beams
+        write_json(out / "manifest.json", metadata)
+
+    def make_model_dir(self):
+        folder = self.root / "tuned"
+        folder.mkdir()
+        (folder / "model.safetensors").write_bytes(b"weights")
+        (folder / "config.json").write_text("{}")
+        return folder
+
+    def test_custom_asr_model_is_recorded_and_verified(self):
+        folder = self.make_model_dir()
+        self.prepare(self.custom_worker, extra=("--asr-model-dir", str(folder), "--asr-beams", "5"))
+        _, _, provenance = self.load()
+        self.assertEqual(provenance["asr"]["custom_model"]["beams"], 5)
+        self.assertEqual(json.loads((self.output / "manifest.json").read_text())["custom_asr_model"]["beams"], 5)
+        (folder / "model.safetensors").write_bytes(b"other weights")      # the folder changed after recognition
+        with self.assertRaises(ValueError):
+            self.load()
+
+    def test_custom_asr_beams_need_a_model_folder(self):
+        with self.assertRaises(SystemExit):
+            self.prepare(extra=("--asr-beams", "5"))
+
+    def test_custom_asr_record_cannot_be_forged_or_mismatched(self):
+        folder = self.make_model_dir()
+        self.prepare(self.custom_worker, extra=("--asr-model-dir", str(folder), "--asr-beams", "5"))
+        path = self.output / "asr/manifest.json"
+        original = json.loads(path.read_text())
+        mutations = {"num_beams": 1, "model_id": "other", "revision": ASR_REVISION,
+                     "custom_model": {**original["custom_model"], "beams": 1}}
+        for key, value in mutations.items():
+            write_json(path, {**original, key: value})
+            self.refresh_checksums()
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                self.load()
 
     def load(self):
         return load_recognition(self.output, data_root=self.data, split="train", ids_file=self.ids)
@@ -171,7 +218,7 @@ class RecognitionTests(unittest.TestCase):
         self.refresh_checksums()
         with patch("codes.agent.benchmark.ROOT", self.root), patch("codes.agent.benchmark.load_runtime") as runtime:
             with self.assertRaisesRegex(ValueError, "coverage"):
-                benchmark_main(["--model", "qwen3.5", "--text-mode", "verified_asr", "--recognition-run",
+                benchmark_main(["--backend", "transformers", "--model", "qwen3.5", "--text-mode", "verified_asr", "--recognition-run",
                     str(self.output), "--suite", str(self.ids), "--limit", "1", "--output-dir", str(self.root / "bench")])
             runtime.assert_not_called()
 
@@ -202,7 +249,8 @@ class RecognitionTests(unittest.TestCase):
         output = self.root / "benchmark"
         with patch("codes.agent.benchmark.ROOT", self.root), \
              patch("codes.agent.benchmark.load_runtime", return_value=SimpleNamespace(ToolEnv=lambda *a, **k: Env())), \
-             patch("codes.agent.backend.TransformersBackend", return_value=backend):
+             patch("codes.agent.backend.TransformersBackend", return_value=backend), \
+             patch("codes.agent.backend_select.runtime_snapshot_status", return_value=(True, [])):
             benchmark_main(["--model", "qwen3.5", "--text-mode", "verified_asr", "--recognition-run",
                 str(self.output), "--suite", str(self.ids), "--limit", "1", "--output-dir", str(output)])
         manifest = json.loads((output / "manifest.json").read_text())

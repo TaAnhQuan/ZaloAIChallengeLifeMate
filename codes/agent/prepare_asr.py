@@ -25,7 +25,24 @@ def main(argv=None):
     parser.add_argument("--asr-device", choices=("cuda:0", "cpu"), default="cuda:0")
     parser.add_argument("--asr-batch-size", type=int, default=8)
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--asr-model-dir", type=Path, default=None,
+                        help="development: fine-tuned local ASR folder instead of the pinned hub model")
+    parser.add_argument("--asr-beams", type=int, default=1, help="beam width; only with --asr-model-dir")
+    parser.add_argument("--asr-model-manifest", type=Path, default=None,
+                        help="optional model manifest; when given the folder is verified file by file first")
     args = parser.parse_args(argv)
+    if args.asr_model_manifest is not None:
+        if args.asr_model_dir is None:
+            parser.error("--asr-model-manifest needs --asr-model-dir")
+        from .asr_model_manifest import verify_model_dir
+        try:
+            verify_model_dir(args.asr_model_dir, args.asr_model_manifest)
+        except (ValueError, OSError) as exc:
+            parser.error(f"ASR model folder rejected: {exc}")
+    if args.asr_beams < 1 or (args.asr_beams != 1 and args.asr_model_dir is None):
+        parser.error("--asr-beams must be >= 1 and needs --asr-model-dir")
+    if args.asr_model_dir is not None and not args.asr_model_dir.is_dir():
+        parser.error(f"ASR model folder not found: {args.asr_model_dir}")
     data, output = args.data_root.resolve(), args.output_dir.resolve()
     if output.exists() or output.is_relative_to(data):
         parser.error("choose a fresh directory outside organizer data; no resume or retries")
@@ -47,6 +64,10 @@ def main(argv=None):
                "--jobs", str(output / "audio_jobs.json"), "--data-root", str(data), "--split", args.split,
                "--output-dir", str(output / "asr"), "--device", args.asr_device,
                "--batch-size", str(args.asr_batch_size)]
+    if args.asr_model_dir is not None:
+        command += ["--model-dir", str(args.asr_model_dir.resolve()), "--beams", str(args.asr_beams)]
+        manifest["custom_asr_model"] = {"dir": str(args.asr_model_dir.resolve()), "beams": args.asr_beams}
+        write_json(output / "manifest.json", manifest)
     environment = {**os.environ, "HF_HUB_OFFLINE": "1"}
     environment.setdefault("HF_HOME", str(ROOT / ".runtime/huggingface"))
     print(f"Fresh ASR: {len(jobs)} samples, {sum(len(j['clips']) for j in jobs)} clips", flush=True)

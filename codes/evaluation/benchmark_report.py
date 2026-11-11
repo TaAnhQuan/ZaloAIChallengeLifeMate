@@ -16,10 +16,10 @@ from codes.agent.submission import validate_rows
 from .score import attach_traces, main as score_main, read_jsonl, strict_json
 
 
-def predictions_from_traces(traces, ids):
+def predictions_from_traces(traces, ids, allow_non_production=False):
     predictions = [trace.get("submission") for trace in traces]
     validate_rows(predictions, ids)
-    if any(trace.get("production_backend") is not True for trace in traces):
+    if not allow_non_production and any(trace.get("production_backend") is not True for trace in traces):
         raise ValueError("benchmark report requires actual production-backend traces")
     # This checks executed-call/export agreement and includes unsuccessful calls.
     attach_traces([{} for _ in predictions], predictions, traces)
@@ -52,13 +52,15 @@ def main(argv=None):
     parser.add_argument("--data-root", type=Path, default=ROOT / "data")
     parser.add_argument("--replay-dir", type=Path, default=ROOT / "reports/gold-replay")
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--allow-non-production", action="store_true",
+                        help="score traces from a development backend (e.g. Ollama); the report is labelled")
     args = parser.parse_args(argv)
     output = args.output_dir.resolve()
     if output.exists() or output.is_relative_to(args.data_root.resolve()):
         parser.error("choose a fresh report directory outside organizer data")
     records, _, selection = selected_inputs(args.data_root, "train", args.ids_file)
     manifest_path, traces_path = args.run_dir / "manifest.json", args.run_dir / "traces.jsonl"
-    manifest = strict_json(manifest_path.read_text())
+    manifest = strict_json(manifest_path.read_text(encoding="utf-8"))
     ids = [r["id"] for r in records]
     if (set(manifest.get("ids", [])) != set(ids) or len(manifest.get("ids", [])) != len(ids) or
             manifest.get("suite_sha256") != sha(args.ids_file) or
@@ -67,7 +69,7 @@ def main(argv=None):
     traces = read_jsonl(traces_path)
     if [t.get("submission", {}).get("id") for t in traces if isinstance(t.get("submission"), dict)] != manifest["ids"]:
         raise ValueError("benchmark trace order/coverage differs")
-    predictions = predictions_from_traces(traces, ids)
+    predictions = predictions_from_traces(traces, ids, args.allow_non_production)
     asr_rows, asr_provenance = None, None
     if args.recognition_run:
         if manifest.get("text_mode") != "verified_asr":
@@ -81,14 +83,16 @@ def main(argv=None):
     timing = timing_report(traces, asr_rows)
     output.mkdir(parents=True)
     predictions_path = output / "predictions.jsonl"
-    predictions_path.write_text(''.join(json.dumps(p, ensure_ascii=False, allow_nan=False) + "\n" for p in predictions))
+    predictions_path.write_text(''.join(json.dumps(p, ensure_ascii=False, allow_nan=False) + "\n" for p in predictions), encoding="utf-8")
     score_main(["--predictions", str(predictions_path), "--traces", str(traces_path),
                 "--ids-file", str(args.ids_file), "--data-root", str(args.data_root),
                 "--replay-dir", str(args.replay_dir), "--output-dir", str(output / "score")])
     report = {"benchmark_manifest_sha256": sha(manifest_path), "traces_sha256": sha(traces_path),
               "predictions_sha256": sha(predictions_path), "recognition": asr_provenance,
+              "production_backend": all(t.get("production_backend") is True for t in traces),
+              "backend": {k: manifest.get(k) for k in ("backend", "model_id", "revision", "parameter_size")},
               "timing": timing, "metric": "lifemate-local-approx-v1; not an organizer score"}
-    (output / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n")
+    (output / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
