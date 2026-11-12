@@ -76,7 +76,17 @@ Missing calls are mostly misread requests (wrong flight action, wrong app), with
   `train_0614` 0 → 0.67 ("thứ bảy này", the state now matches). None got worse. Deadline stops fell 27 → 20, but
   only 2 of those samples had a date block and neither changed score, so that is run-to-run timing, not the fix.
   Run: `reports/policy-ab-v1/asr-smallrun1-argv2-clarify11-alloc-hints-contact-recovery-dates`.
-- [ ] **5. Faster turns for the 11 deadline samples** (prefix reuse or shorter prompts). Only if 1–4 leave time.
+- [ ] **5. Faster turns for the deadline samples.** Measured on a rented RTX 3090
+  ([`GPU_RENTAL_SESSION.md`](GPU_RENTAL_SESSION.md)): with a 120 s budget NF4 scores 35.72, so deadlines cost about
+  0.6 points on this hardware. Output tokens cost ~65 ms each on the laptop even unconstrained (model-step overhead,
+  CPU-bound); the JSON constraint added ~30-40 ms more.
+  - [x] `JsonActionProcessor` (`codes/agent/constraints.py`, now the default): identical mask built faster, ~15 ms
+    per output token instead of ~30-40 ms in a probe. 200-case run
+    (`...-contact-recovery-dates-fastjson`): **35.16, identical calls in all 179 samples without a deadline stop in
+    either run**; deadline stops 20 → 21 and median latency 13.0 → 13.2 s. Fitted output-token cost 80.6 → 64.8 ms, but
+    the laptop's run-to-run timing varies more than the gain (prompt reading 2,288-3,010 tokens/s across five runs of
+    the same model code), so the run shows no measurable latency change. Kept: same output, cheaper per token.
+  - [ ] Not tried: CUDA graphs / `torch.compile` with a static cache, `causal_conv1d`, shorter prompts.
 
 Not planned: missing calls (understanding errors), the email/chat convention of searching contacts without a query
 (10 of 15 such training-pool calls, too weak to act on), fine-tuning.
@@ -89,3 +99,4 @@ Not planned: missing calls (understanding errors), the email/chat convention of 
 | + fix 1 (contact canonical) | 34.22 (fix effect ≈ 0; +0.47 is deadline noise) | `asr-smallrun1-argv2-clarify11-alloc-hints-contact` |
 | + fix 2 (contact recovery) | 34.83 (+0.61, all in samples where it fired) | `asr-smallrun1-argv2-clarify11-alloc-hints-contact-recovery` |
 | + fix 4 (date hints) | **35.16** (+0.33, all in samples where it fired) | `asr-smallrun1-argv2-clarify11-alloc-hints-contact-recovery-dates` |
+| + faster JSON constraint | 35.16 (identical calls where no deadline) | `asr-smallrun1-argv2-clarify11-alloc-hints-contact-recovery-dates-fastjson` |
