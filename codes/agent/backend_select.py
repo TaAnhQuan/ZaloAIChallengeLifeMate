@@ -133,16 +133,17 @@ def preflight_backend(args, *, announce=print) -> BackendChoice:
 
 def build_backend(args, choice: BackendChoice, *, transformers_factory=None):
     kernel_profile = getattr(args, "kernel_profile", None)
+    kernel_warmup = getattr(args, "kernel_warmup", False)
     if choice.kind == "ollama":
-        if kernel_profile is not None:
-            raise ValueError("--kernel-profile applies only to the pinned Transformers backend, not Ollama")
+        if kernel_profile is not None or kernel_warmup:
+            raise ValueError("--kernel-profile / --kernel-warmup apply only to the pinned Transformers backend, not Ollama")
         return OllamaBackend(choice.tag, url=choice.url, info=choice.info, constrain_json=args.constrain_json)
     if transformers_factory is not None:
         return transformers_factory()
     from .backend import TransformersBackend
     return TransformersBackend(args.model, constrain_json=args.constrain_json,
                                kernel_profile=str(kernel_profile.resolve()) if kernel_profile else None,
-                               precision=getattr(args, "precision", "nf4"))
+                               precision=getattr(args, "precision", "nf4"), kernel_warmup=kernel_warmup)
 
 
 def select_backend(args, *, transformers_factory=None, announce=print, choice: BackendChoice | None = None):

@@ -21,11 +21,13 @@ class TransformersBackend:
 
     def __init__(self, model: str, *, offline: bool = True, context_limit: int = 16384,
                  constrain_json: bool = False, audit: bool = False, kernel_profile=None,
-                 precision: str = "nf4"):
+                 precision: str = "nf4", kernel_warmup: bool = False):
         if model not in MODELS:
             raise ValueError("unsupported benchmark model")
         if precision not in PRECISIONS:
             raise ValueError(f"precision must be one of {PRECISIONS}")
+        if kernel_warmup and kernel_profile is not None:
+            raise ValueError("use either a saved kernel profile or the kernel warm-up, not both")
         if not 256 < context_limit <= 16384:
             raise ValueError("context limit must be between 257 and 16384")
         os.environ.setdefault("HF_HOME", str(Path(__file__).resolve().parents[2] / ".runtime/huggingface"))
@@ -120,6 +122,12 @@ class TransformersBackend:
             if not audit:
                 # Hash weights once at startup; per-tensor diagnostics stay opt-in.
                 self.provenance["audit"]["state"].pop("tensors")
+        self.kernel_warmup = kernel_warmup
+        if kernel_warmup:
+            from .kernel_profile import pin_from_warmup
+            print("Warming up and pinning the linear-attention kernels for this GPU", flush=True)
+            self.kernel_profile = pin_from_warmup(self)
+            self.provenance["kernel_profile"] = self.kernel_profile
 
     def generate(self, messages, *, max_new_tokens: int, deadline: float) -> str:
         from transformers import StoppingCriteria, StoppingCriteriaList
@@ -177,7 +185,11 @@ class TransformersBackend:
             if hook is not None:
                 hook.remove()
         torch.cuda.synchronize()
-        if self.kernel_profile is not None:
+        if self.kernel_profile is not None and self.kernel_warmup:
+            # A kernel the warm-up missed has just tuned once; pin it so it does not re-tune for other shapes.
+            from .kernel_profile import pin_tuned
+            self.kernel_profile["late_pinned"].extend(pin_tuned())
+        elif self.kernel_profile is not None:
             from .kernel_profile import check_coverage
             check_coverage(self.kernel_profile["kernels"])
         tokens = generated[0, input_tokens:]

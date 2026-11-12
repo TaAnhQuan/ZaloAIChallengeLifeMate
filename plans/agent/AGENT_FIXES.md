@@ -100,3 +100,4 @@ Not planned: missing calls (understanding errors), the email/chat convention of 
 | + fix 2 (contact recovery) | 34.83 (+0.61, all in samples where it fired) | `asr-smallrun1-argv2-clarify11-alloc-hints-contact-recovery` |
 | + fix 4 (date hints) | **35.16** (+0.33, all in samples where it fired) | `asr-smallrun1-argv2-clarify11-alloc-hints-contact-recovery-dates` |
 | + faster JSON constraint | 35.16 (identical calls where no deadline) | `asr-smallrun1-argv2-clarify11-alloc-hints-contact-recovery-dates-fastjson` |
+| Same, kernels pinned by load-time warm-up instead of the saved profile (release behaviour) | 35.58 (3 samples differ: 2 better, 1 worse; kernel numerics, not a fix) | `...-dates-fastjson-warmup` |

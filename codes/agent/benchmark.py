@@ -123,7 +123,10 @@ def main(argv=None):
     parser.add_argument("--output-dir", type=Path)
     parser.add_argument("--seconds", type=float, default=120)
     parser.add_argument("--limit", type=int)
-    parser.add_argument("--kernel-profile", type=Path)
+    kernels = parser.add_mutually_exclusive_group()
+    kernels.add_argument("--kernel-profile", type=Path)
+    kernels.add_argument("--kernel-warmup", action="store_true",
+                         help="pin the linear-attention kernels after a neutral warm-up on this GPU (release behaviour)")
     parser.add_argument("--precision", choices=("nf4", "bf16"), default="nf4",
                         help="LLM weights: nf4 (default, 4-bit) or bf16 (unquantized; needs a >= 16 GB GPU)")
     parser.add_argument("--argument-policy", type=Path)
@@ -250,6 +253,7 @@ def main(argv=None):
                   "protocol": args.protocol,
                   "guard_mode": args.guard_mode,
                   "kernel_profile_sha256": sha(args.kernel_profile) if args.kernel_profile else None,
+                  "kernel_warmup": args.kernel_warmup,
                   "argument_policy_sha256": sha(args.argument_policy) if args.argument_policy else None,
                   "clarification_policy_sha256": sha(args.clarification_policy) if args.clarification_policy else None,
                   "initial_prompt_tokens": initial_prompt_tokens,

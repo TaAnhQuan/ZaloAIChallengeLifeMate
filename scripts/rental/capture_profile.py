@@ -11,15 +11,12 @@ import argparse
 import json
 from pathlib import Path
 import sys
-import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from codes.agent.backend import PRECISIONS, TransformersBackend  # noqa: E402
 from codes.agent.backend_audit import kernel_state  # noqa: E402
-from codes.agent.kernel_profile import capture  # noqa: E402
-
-FILLER = "Đây là đoạn văn bản khởi động, không chứa dữ liệu của bài toán. "
+from codes.agent.kernel_profile import capture, warm_up  # noqa: E402
 
 
 def main(argv=None):
@@ -30,15 +27,8 @@ def main(argv=None):
     if args.output.exists():
         parser.error("choose a fresh profile path")
     backend = TransformersBackend("qwen3.5", constrain_json=False, audit=True, precision=args.precision)
-    for repeats in (20, 400):  # roughly 300 and 6,500 prompt tokens
-        messages = [{"role": "user", "content": FILLER * repeats + "Trả lời: OK"}]
-        try:
-            backend.generate(messages, max_new_tokens=4, deadline=time.monotonic() + 600)
-        except RuntimeError as error:  # the token cap is expected; the kernels have already run
-            if "token limit" not in str(error):
-                raise
-        print(f"warm-up: {backend.generations[-1]['input_tokens']} tokens, "
-              f"{backend.generations[-1]['seconds']:.1f} s", flush=True)
+    for record in warm_up(backend):  # the same neutral prompts the release warm-up uses
+        print(f"warm-up: {record['input_tokens']} tokens, {record['seconds']:.1f} s", flush=True)
     profile = capture(backend.provenance, kernel_state())
     profile["capture"] = {"method": "scripts/rental/capture_profile.py neutral warm-up", "precision": args.precision}
     args.output.parent.mkdir(parents=True, exist_ok=True)

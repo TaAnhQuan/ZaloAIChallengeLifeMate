@@ -11,7 +11,9 @@ ENV DEBIAN_FRONTEND=noninteractive PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 
     HF_HOME=/code/saved_models/hf HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
     ZAC_ASR_MODEL_DIR=/code/saved_models/asr ZAC_ASR_BEAMS=5 ZAC_SDPA_POLICY=auto
 
-RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv python3-pip ffmpeg libglib2.0-0 \
+# gcc + python3-dev: Triton compiles a small launcher at run time; without them the linear-attention kernels silently fall
+# back to slow PyTorch code (codes/agent/kernel_profile.py warns at load).
+RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv python3-pip python3-dev gcc ffmpeg libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
 # Two environments, as on the dev machine: the ASR library is pinned to transformers 4.57.1, the agent runs transformers 5.22.1.

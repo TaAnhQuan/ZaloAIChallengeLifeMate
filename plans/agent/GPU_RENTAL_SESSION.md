@@ -93,3 +93,28 @@ Output-token cost on the laptop (NF4, 1,246-token neutral prompt, 56 tokens, aft
   with 28 s (different GPU numerics as well). Speed work is worth about half a point here, unless the grader's
   CPU is slow, in which case it decides how many samples finish at all.
 - **Decision D4: NF4**, per the rule above. Memory stays small (fits a 6 GB A30 slice), and the release is unchanged.
+
+## Release fix: kernel warm-up at load (Nov 12)
+
+The release risk above, fixed without a saved profile. The grader's GPU is unknown until it runs, so the Docker
+entrypoint now tunes and pins the kernels while loading:
+
+- [x] `codes/agent/kernel_profile.py` `pin_from_warmup`: the two neutral prompts of `capture_profile.py` (336 and
+  6,416 tokens, no task data), then each tuned FLA kernel is pinned by the same rule as the saved profiles (config of
+  the first canonical key). A kernel that tunes later in the run is pinned then (`late_pinned`) instead of failing
+  the step. No Triton kernels at all (FLA fell back to PyTorch) prints a warning but does not stop the run.
+- [x] `TransformersBackend(kernel_warmup=True)`, `benchmark --kernel-warmup` (exclusive with `--kernel-profile`),
+  `docker/predict.py` turns it on for the Transformers backend. Tests: `tests/test_kernel_warmup.py`.
+- [x] `docker/Dockerfile.DRAFT` installs `gcc` and `python3-dev`. Triton compiles a launcher at run time; on the laptop
+  without its compiler setting, FLA silently fell back to the slow PyTorch reference code.
+- [x] Laptop: the warm-up takes 16.9 s at load and pins the same 6 kernels as the saved profile, but picks different
+  tiles for 4 of them (tuning timing differs between boots and shapes), so outputs can differ slightly from the
+  35.16 run.
+- [x] 200 validation cases on the laptop with `--kernel-warmup` instead of the saved profile
+  (`reports/policy-ab-v1/...-dates-fastjson-warmup`): **35.58** vs 35.16; 94 vs 92 state matches, 45 fully correct in
+  both. 179/200 identical calls; 3 samples changed score (`train_1615` 0→0.50, `train_1658` 0→0.67, `train_0536`
+  0.67→0.33), the rest of the differences are in samples that score the same. No kernel tuned late (`late_pinned`
+  empty), no errors. Deadline stops 22 vs 21, median latency 13.2 vs 13.1 s, median step 4.06 vs 4.20 s: same speed
+  within laptop noise. So the warm-up keeps the release at the measured level; the +0.42 is kernel-numerics noise,
+  not a gain to count on.
+- [ ] Not covered: the built image on an A30/5090 (needs that hardware).
