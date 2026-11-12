@@ -148,7 +148,8 @@ class TransformersBackend:
         encoded = {key: value.to("cuda:0") for key, value in encoded.items()}
         generation_options = {}
         if self.json_decoder is not None:
-            generation_options["prefix_allowed_tokens_fn"] = self.json_decoder.new_prefix_function()
+            from transformers import LogitsProcessorList
+            generation_options["logits_processor"] = LogitsProcessorList([self.json_decoder.new_logits_processor()])
         # Force a memory-efficient kernel rather than silently entering the
         # quadratic-memory math path on this 8 GB GPU. Unsupported devices fail
         # explicitly; all models in a comparison must use the same policy.

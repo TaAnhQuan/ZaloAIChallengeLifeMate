@@ -1,6 +1,7 @@
 """Optional grammar behavior tests; base suite requires no inference packages."""
 import importlib.util
 import json
+import math
 import unittest
 
 from codes.agent.constraints import ACTION_SCHEMA, JsonActionDecoder
@@ -66,6 +67,39 @@ class ConstraintTests(unittest.TestCase):
         allowed = callback(0, Prefix(prefix))
         self.assertIn(model_eos, allowed)
         self.assertNotIn(tokenizer.eos_token_id, allowed)
+
+
+@unittest.skipUnless(importlib.util.find_spec("lmformatenforcer") and importlib.util.find_spec("torch"),
+                     "optional inference dependency")
+class ProcessorTests(unittest.TestCase):
+    """The fast processor must give the same scores as transformers' prefix-constrained processor."""
+
+    def test_matches_prefix_constrained_processor_token_by_token(self):
+        import torch
+        from transformers.generation.logits_process import PrefixConstrainedLogitsProcessor
+        pieces = list(dict.fromkeys('0{"action":finish}callname ')) + ["<model_eos>"]
+
+        class Tokenizer:
+            eos_token_id = len(pieces) - 1
+            all_special_ids = [len(pieces) - 1]
+            def __len__(self): return len(pieces)
+            def encode(self, text, **kwargs): return [pieces.index(c) for c in text]
+            def decode(self, ids): return "".join(pieces[i] for i in ids)
+
+        tokenizer = Tokenizer()
+        decoder = JsonActionDecoder(tokenizer)
+        fast = decoder.new_logits_processor()
+        reference = PrefixConstrainedLogitsProcessor(decoder.new_prefix_function(), num_beams=1)
+        generator = torch.Generator().manual_seed(0)
+        sequence = [7, 3]  # opaque prompt
+        for token in tokenizer.encode('{"action":"finish"}') + [tokenizer.eos_token_id]:
+            input_ids = torch.tensor([sequence])
+            scores = torch.randn(1, len(pieces) + 3, generator=generator)  # model vocab may exceed the tokenizer's
+            self.assertTrue(torch.equal(fast(input_ids, scores.clone()), reference(input_ids, scores.clone())))
+            sequence.append(token)
+        everything_masked = torch.full((1, len(pieces) + 3), -math.inf)
+        self.assertTrue(torch.equal(fast(torch.tensor([sequence[:3]]), everything_masked.clone()),
+                                    reference(torch.tensor([sequence[:3]]), everything_masked.clone())))
 
 
 if __name__ == "__main__":

@@ -34,22 +34,33 @@ local score 35.16).
   `predict.py`. A bf16 release needs ≥ 16 GB on the scoring GPU (fine on a whole A30 or a 5090).
 
 Not covered: timing of ASR on the 3090 (the agent runs get a 28 s budget with transcripts already made; ASR took
-~2.6 s per sample on the laptop), a 3090 kernel profile (it would not transfer to the A30), the Docker image.
+~2.6 s per sample on the laptop), the Docker image. (3090 kernel profiles were captured for these runs; they do not transfer to the A30.)
 
 ## Findings
 
-Same neutral decode probe on both machines (scratch script, ~2,000-token prompt):
+Single-core Python speed: laptop 0.18 s, rental (Xeon E5-2695 v4, 2016) 0.72 s on the same loop, ~4x slower.
 
-| Machine | Python loop (single core) | Output tokens/s, unconstrained | Output tokens/s, JSON-constrained |
-|---|---|---|---|
-| Laptop RTX 5060, NF4 | 0.18 s | 55.1 | 8.4 |
-| Rental RTX 3090 (Xeon E5-2695 v4, 2016), bf16 | 0.72 s | 12.9 | 7.2 |
+Output-token cost on the laptop (NF4, 1,246-token neutral prompt, 56 tokens, after a warm-up generation):
 
-- Output speed is CPU-bound, not GPU-bound. The rental's CPU is ~4x slower than the laptop's, so its timing says
-  little about the A30; the grader's CPU matters as much as its GPU.
-- The JSON-constrained decoder (`lm-format-enforcer`, `codes/agent/constraints.py`) cuts output speed 55 → 8.4 tokens/s
-  on the laptop: ~100 ms of Python per token. Deadline samples write 110-200 tokens, i.e. 13-24 s of their budget.
-  This is the main target for fix 5 in [`AGENT_FIXES.md`](AGENT_FIXES.md).
+| Logits processing | ms per output token |
+|---|---|
+| none | 65-69 |
+| a do-nothing processor | 64 |
+| JSON constraint, new `JsonActionProcessor` | 80 |
+| JSON constraint, old `prefix_allowed_tokens_fn` path | ~95-105 |
+
+- An earlier probe reported 55 tokens/s unconstrained; that was wrong (its first generation included one-time warm-up,
+  inflating the baseline). Corrected above.
+- Output speed is dominated by the model step itself: ~65 ms per token of Python and kernel-launch overhead (about
+  250 bitsandbytes NF4 calls per token, the `causal_conv1d` reference fallback, compile disabled). It scales with
+  single-core CPU speed, so the rental's timing says little about the A30, and the grader's CPU matters.
+- The JSON constraint added ~30-40 ms per token through transformers' prefix-function path (it indexes the mask with a
+  ~247k-entry Python list and passes the whole prompt every step). `codes/agent/constraints.py` `JsonActionProcessor`
+  computes the identical mask in ~15 ms (token-for-token identical output on 4 neutral prompts; unit test checks equal
+  scores against transformers' processor). Gain ~15-20% per output token.
+- Bigger levers for output speed, not tried: bf16 (no NF4 dequantisation calls; compare per-step times of the two
+  rental runs, same CPU), CUDA graphs / `torch.compile` with a static cache (disabled today for repeatability),
+  installing `causal_conv1d`.
 - Prompt reading on the 3090 is ~2x the laptop (7,907 tokens in 1.46 s at bf16).
 - Release risk: a kernel profile is tied to one GPU. On the grader without a matching profile, Triton re-tunes kernels
   during the run, costing seconds per new input shape. Options: capture a profile at container start with a neutral
