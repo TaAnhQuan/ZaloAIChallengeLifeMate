@@ -11,15 +11,21 @@ MODELS = {
     "qwen3": ("Qwen/Qwen3-4B-Instruct-2507", "cdbee75f17c01a7cc42f958dc650907174af0554"),
     "qwen3.5": ("Qwen/Qwen3.5-4B", "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a"),
 }
+# nf4: 4-bit NormalFloat weights with bf16 compute (fits the 8 GB development laptop).
+# bf16: unquantized bf16 weights (~9 GB; needs a >= 16 GB GPU). Decision D4 in plans/agent/OPEN_WORK_DIVISION.md.
+PRECISIONS = ("nf4", "bf16")
 
 
 class TransformersBackend:
     is_production = True
 
     def __init__(self, model: str, *, offline: bool = True, context_limit: int = 16384,
-                 constrain_json: bool = False, audit: bool = False, kernel_profile=None):
+                 constrain_json: bool = False, audit: bool = False, kernel_profile=None,
+                 precision: str = "nf4"):
         if model not in MODELS:
             raise ValueError("unsupported benchmark model")
+        if precision not in PRECISIONS:
+            raise ValueError(f"precision must be one of {PRECISIONS}")
         if not 256 < context_limit <= 16384:
             raise ValueError("context limit must be between 257 and 16384")
         os.environ.setdefault("HF_HOME", str(Path(__file__).resolve().parents[2] / ".runtime/huggingface"))
@@ -57,13 +63,17 @@ class TransformersBackend:
         if model == "qwen3.5":
             from transformers import Qwen3_5ForCausalLM
             model_class = Qwen3_5ForCausalLM
-        print(f"Loading {self.model_id}: NF4 / BF16 compute", flush=True)
+        self.precision = precision
+        quantization = {}
+        if precision == "nf4":
+            quantization["quantization_config"] = BitsAndBytesConfig(
+                load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_use_double_quant=True,
+                bnb_4bit_compute_dtype=torch.bfloat16)
+        print(f"Loading {self.model_id}: {'NF4 / BF16 compute' if precision == 'nf4' else 'BF16 weights'}", flush=True)
         self.model, loading_info = model_class.from_pretrained(
             self.model_id, revision=self.revision, local_files_only=offline,
             dtype=torch.bfloat16, device_map={"": 0}, attn_implementation="sdpa", output_loading_info=True,
-            quantization_config=BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
-                                                  bnb_4bit_use_double_quant=True,
-                                                  bnb_4bit_compute_dtype=torch.bfloat16),
+            **quantization,
         )
         if loading_info.get("missing_keys") or loading_info.get("mismatched_keys"):
             raise RuntimeError(f"incomplete pretrained weights: {loading_info}")
@@ -78,7 +88,8 @@ class TransformersBackend:
         self.load_seconds = time.monotonic() - started
         self.provenance = {"model_id": self.model_id, "revision": self.revision,
                            "transformers": transformers.__version__, "torch": torch.__version__,
-                           "gpu": torch.cuda.get_device_name(), "quantization": "NF4 double-quant",
+                           "gpu": torch.cuda.get_device_name(), "precision": precision,
+                           "quantization": "NF4 double-quant" if precision == "nf4" else "none",
                            "compute_dtype": "bfloat16", "seed": 0, "do_sample": False,
                            "sdpa_backend": ("FLASH_ATTENTION only" if self.sdpa_policy == "flash" else
                                             "FLASH_ATTENTION > EFFICIENT_ATTENTION > MATH (first available)"),
@@ -97,7 +108,7 @@ class TransformersBackend:
                            "missing_weight_keys": len(loading_info.get("missing_keys", []))}
         if audit or kernel_profile is not None:
             from .backend_audit import digest_json, runtime_flags, state_digest
-            print("Auditing loaded state, including NF4 quantization metadata", flush=True)
+            print("Auditing loaded state" + (", including NF4 quantization metadata" if precision == "nf4" else ""), flush=True)
             self.provenance["audit"] = {"runtime": runtime_flags(torch),
                 "model_config_sha256": digest_json(self.model.config.to_dict()),
                 "generation_config_sha256": digest_json(self.model.generation_config.to_dict()),

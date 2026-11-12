@@ -141,7 +141,8 @@ def build_backend(args, choice: BackendChoice, *, transformers_factory=None):
         return transformers_factory()
     from .backend import TransformersBackend
     return TransformersBackend(args.model, constrain_json=args.constrain_json,
-                               kernel_profile=str(kernel_profile.resolve()) if kernel_profile else None)
+                               kernel_profile=str(kernel_profile.resolve()) if kernel_profile else None,
+                               precision=getattr(args, "precision", "nf4"))
 
 
 def select_backend(args, *, transformers_factory=None, announce=print, choice: BackendChoice | None = None):

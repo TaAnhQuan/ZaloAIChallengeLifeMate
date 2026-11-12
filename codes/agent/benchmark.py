@@ -124,6 +124,8 @@ def main(argv=None):
     parser.add_argument("--seconds", type=float, default=120)
     parser.add_argument("--limit", type=int)
     parser.add_argument("--kernel-profile", type=Path)
+    parser.add_argument("--precision", choices=("nf4", "bf16"), default="nf4",
+                        help="LLM weights: nf4 (default, 4-bit) or bf16 (unquantized; needs a >= 16 GB GPU)")
     parser.add_argument("--argument-policy", type=Path)
     parser.add_argument("--clarification-policy", type=Path)
     parser.add_argument("--contact-canonical", action="store_true",
