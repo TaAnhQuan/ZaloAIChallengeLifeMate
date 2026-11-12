@@ -26,11 +26,12 @@ local score 35.16).
   re-tunes the linear-attention kernels on new input shapes (a 4,154-token step with 1 output token took 11.9 s).
   Captured 3090 profiles at both precisions with `scripts/rental/capture_profile.py` (neutral warm-up, same rule as the
   laptop profile, same 6 kernels); with the bf16 profile the 3 cases took 14.4, 28.2 and 7.7 s.
-- [ ] Timing on this rental turned out not to represent the A30 (see Findings), so both precisions run side by side
+- [x] Timing on this rental turned out not to represent the A30 (see Findings), so both precisions run side by side
   with a 120 s budget to compare accuracy without deadline effects: `BUDGET=120 KERNEL_PROFILE=... run.sh bf16|nf4`.
-- [ ] Copy `reports/rental/` back to the laptop. Destroy the instance (it holds competition data).
-- [ ] Per-sample comparison against the laptop run; record results here and decide D4.
-- [ ] If bf16 wins: add `precision` to `configs/release_agent_v1.json` and pass it through `docker_predict.py` /
+- [x] Copy `reports/rental/` back to the laptop (scored there: the rental lacks the data-kit version file the scorer
+  checks). 3090 profiles copied to `configs/kernel_profiles/`. Destroy the instance (it holds competition data).
+- [x] Per-sample comparison; results below. D4: **NF4**, by the rule set above (bf16 not at least as good).
+- [ ] ~~If bf16 wins:~~ Not needed: add `precision` to `configs/release_agent_v1.json` and pass it through `docker_predict.py` /
   `predict.py`. A bf16 release needs ≥ 16 GB on the scoring GPU (fine on a whole A30 or a 5090).
 
 Not covered: timing of ASR on the 3090 (the agent runs get a 28 s budget with transcripts already made; ASR took
@@ -72,5 +73,23 @@ Output-token cost on the laptop (NF4, 1,246-token neutral prompt, 56 tokens, aft
 | Run (200 validation cases, small-run1 ASR text) | Local score | Deadline stops | Median latency |
 |---|---|---|---|
 | Laptop RTX 5060, NF4, kernel profile | 35.16 | 20 | 12.9 s |
-| RTX 3090, NF4, 3090 profile, 120 s budget | | | |
-| RTX 3090, bf16, 3090 profile, 120 s budget | | | |
+| RTX 3090, NF4, 3090 profile, 120 s budget | 35.72 | 0 (6 call-limit stops) | 16.6 s |
+| RTX 3090, bf16, 3090 profile, 120 s budget | 33.73 | 0 (11 call-limit stops) | 17.5 s |
+
+| Run | State matches | Fully correct | Prompt tokens/s | ms per output token |
+|---|---|---|---|---|
+| Laptop NF4, 28 s | 92 | 45 | 2,527 | 81 |
+| 3090 NF4, 120 s | 95 | 45 | 3,850 | 169 |
+| 3090 bf16, 120 s | 92 | 40 | 4,887 | 172 |
+
+(Token rates from a least-squares fit of step time on prompt and output tokens over all steps of each run.)
+
+- **Accuracy:** bf16 scores 1.99 below NF4 on the same machine. 34 samples differ, 16 better and 18 worse (sign test
+  p = 0.86): no evidence that bf16 is more accurate. It also has fewer fully correct samples (40 vs 45) and more
+  call-limit stops (11 vs 6).
+- **Speed:** output-token cost is the same at both precisions (~170 ms on this CPU): it is CPU-bound, so bf16 removes
+  no bottleneck. bf16 reads prompts ~27% faster.
+- **Deadlines cost little:** with no effective deadline, NF4 on the 3090 scores 35.72 against 35.16 on the laptop
+  with 28 s (different GPU numerics as well). Speed work is worth about half a point here, unless the grader's
+  CPU is slow, in which case it decides how many samples finish at all.
+- **Decision D4: NF4**, per the rule above. Memory stays small (fits a 6 GB A30 slice), and the release is unchanged.
