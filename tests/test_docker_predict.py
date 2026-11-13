@@ -108,8 +108,8 @@ class PredictTests(unittest.TestCase):
         self.assertAlmostEqual(seen[0], 8.0)                    # 28 s minus the 20 s ASR took
         self.assertTrue(row["status"].startswith("error"))
 
-    def test_the_budget_never_drops_below_the_floor(self):
-        ticks = iter(range(0, 1000, 40))
+    def test_no_agent_turn_when_asr_used_the_budget(self):
+        ticks = iter(range(0, 1000, 40))   # ASR "takes" 40 s
         seen = []
 
         def spy(sample_id, request, **kwargs):
@@ -119,7 +119,12 @@ class PredictTests(unittest.TestCase):
             predict_sample(self.records[0], data_root=self.data, split=self.split, catalog=CATALOG, asr=FakeASR(),
                            backend=self.backend(), runtime=self.runtime, limits=Limits(seconds=28.0),
                            guard_mode="enforce", demonstrations=None, clock=lambda: float(next(ticks)))
-        self.assertEqual(seen[0], 5.0)
+        self.assertEqual(seen, [])                                # the agent never ran
+        self.assertEqual(self.envs, [("private_test", "p1")])    # one untouched environment for the row
+        row = predict_sample(self.records[1], data_root=self.data, split=self.split, catalog=CATALOG, asr=FakeASR(),
+                             backend=self.backend(), runtime=self.runtime, limits=Limits(seconds=28.0),
+                             guard_mode="enforce", demonstrations=None, clock=lambda: float(next(ticks)))
+        self.assertEqual((row["status"], row["tool_calls"]), ("fallback_no_agent_time", []))
 
     def test_limit_runs_a_prefix_only(self):
         self.run_predict(limit=2)

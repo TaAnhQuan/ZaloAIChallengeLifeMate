@@ -4,7 +4,8 @@ Unlike `infer.py` (ASR for all samples, then the agent), the grader times each s
 is read to the finished result, and wants a `time` field in milliseconds. This loop therefore keeps one persistent ASR
 process (`asr_server`, loaded once) and, per sample: hashes and reads the audio, transcribes it, builds the request,
 runs the agent on ONE ToolEnv, and writes {"id", "tool_calls", "state_hash", "time"}. The agent's time limit for the
-sample is what remains of the 28 s budget after ASR. If a sample fails, a row with no executed calls is written from an
+sample is what remains of the 28 s budget after ASR; with less than MIN_AGENT_SECONDS left the agent is skipped (a sample
+over 30 s scores 0, so the untouched-environment row is never worse). If a sample fails, a row with no executed calls is written from an
 untouched environment (the only case where a second ToolEnv is created) so the output always covers every sample.
 """
 from __future__ import annotations
@@ -22,7 +23,11 @@ from .runner import Limits, run_sample
 from .runtime import load_runtime
 
 TOTAL_BUDGET_SECONDS = 28.0
-MIN_AGENT_SECONDS = 5.0
+MIN_AGENT_SECONDS = 1.0     # below this, skip the agent rather than overrun 30 s (was a 5 s floor until Nov 13)
+
+
+class NoAgentTime(Exception):
+    """ASR left less than MIN_AGENT_SECONDS of the sample budget."""
 
 
 class AsrClient:
@@ -84,15 +89,19 @@ def predict_sample(record, *, data_root, split, catalog, asr, backend, runtime, 
         row = {"id": sid, "clips": [{**clip, "text": text} for clip, text in zip(job["clips"], texts)],
                "asr_seconds": asr_seconds, "peak_allocated_gib": None}
         request = recognized_request(record, job, row, catalog=catalog)
-        budget = max(MIN_AGENT_SECONDS, limits.seconds - (clock() - t1))
+        budget = limits.seconds - (clock() - t1)
+        if budget < MIN_AGENT_SECONDS:
+            raise NoAgentTime()
         result = run_sample(sid, request, backend=backend,
                             env_factory=lambda: runtime.ToolEnv(split, sid, root=data_root),
                             limits=replace(limits, seconds=budget), guard_mode=guard_mode,
                             demonstrations=demonstrations, release=backend.is_production,
                             **(run_options if run_options is not None else {"number_hints": number_hints}))
         submission, status = result.submission, result.termination_reason
+    except NoAgentTime:                                 # ASR used the budget: no agent turn, untouched-environment row
+        status = "no_agent_time"
     except Exception as exc:                            # never lose a sample: fall back to "no executed calls"
-        status = f"error:{type(exc).__name__}"
+        status = f"error:{type(exc).__name__}: {exc}"[:300]   # the message goes to the per-sample log line
     if submission is None:
         env = runtime.ToolEnv(split, sid, root=data_root)
         submission = {"id": sid, "tool_calls": env.get_tool_calls(), "state_hash": env.get_state_hash()}

@@ -150,6 +150,8 @@ def main(argv=None):
     parser.add_argument("--train-ids", type=Path, default=ROOT / "splits/train_ids.json")
     parser.add_argument("--exclude", type=Path, nargs="+",
                         default=[ROOT / "splits/val_ids.json", ROOT / "splits/development_ids.json"])
+    parser.add_argument("--leave-out", type=Path,
+                        help="ID file whose training-pool records stay out of the bank (a tuning fold run against it)")
     parser.add_argument("--k", type=int, default=DEFAULT_K)
     parser.add_argument("--char-budget", type=int, default=DEFAULT_CHAR_BUDGET)
     parser.add_argument("--output", type=Path, required=True)
@@ -167,12 +169,19 @@ def main(argv=None):
             parser.error("split dataset provenance differs")
     if excluded & set(pool["ids"]):
         parser.error("training pool overlaps excluded IDs")
+    source_ids = pool["ids"]
+    if args.leave_out:
+        left_out = set(json.loads(args.leave_out.read_text(encoding="utf-8"))["ids"])
+        if not left_out <= set(source_ids):
+            parser.error("leave-out IDs must come from the training pool")
+        source_ids = [sid for sid in source_ids if sid not in left_out]
     records = [json.loads(s) for s in source.read_text(encoding="utf-8-sig").splitlines() if s.strip()]
-    examples, skipped = prepare_bank(records, json.loads(catalog_source.read_text(encoding="utf-8")), pool["ids"],
+    examples, skipped = prepare_bank(records, json.loads(catalog_source.read_text(encoding="utf-8")), source_ids,
                                      excluded_ids=excluded)
     document = {"version": 1, "kind": KIND, "source_split": "train", "k": args.k, "char_budget": args.char_budget,
                 "dataset_sha256": sha(source), "catalog_sha256": sha(catalog_source),
                 "train_ids_sha256": sha(args.train_ids), "excluded_sha256": {p.name: sha(p) for p in args.exclude},
+                "left_out_sha256": sha(args.leave_out) if args.leave_out else None,
                 "scope": "training-pool retrieval bank; selection by request text and installed tools only",
                 "examples": examples}
     load_bank(document, excluded_ids=excluded)

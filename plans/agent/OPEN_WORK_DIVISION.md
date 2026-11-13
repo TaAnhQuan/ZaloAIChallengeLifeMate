@@ -62,10 +62,23 @@ minhnk7 (laptop RTX 5060; owns the release):
 
 - [ ] **R1. Release check end to end.** Build the image from `docker/Dockerfile.DRAFT`, run `predict.sh` on about 10
   validation cases mounted as `/data`: bank loads, warm-up pins 6 kernels, `time` on every row, output format, and the
-  notebook output equals `predict.sh` output. Nothing from Nov 12-13 has run through the image yet.
-- [ ] **R2. Settle the release entrypoint (D2 vs the Docker draft).** `docker/predict.py` → `docker_predict.py` reads
-  the release config and has the warm-up; `codes/agent/predict.py` (D2) has neither. Also the 5 s minimum agent time
-  in `docker_predict.py`, which can push a sample past 30 s after a slow ASR step.
+  notebook output equals `predict.sh` output.
+  - [x] Nov 13, without the image (Docker is not installed on the laptop): `docker/predict.py` run directly with its
+    `ZAC_*` overrides on a `/data`-style folder of the first 10 validation cases (records and WAVs copied, tool package
+    copied, environments linked). Release config and bank load, ASR server and LLM load in 211-272 s including the
+    warm-up, 10/10 rows with the four fields, no errors, none over 30 s (max 28.7 s with ASR). Same deadline samples as
+    the benchmark run; scores 1.75 vs 2.00 on these 10 (one sample differs: live ASR and warm-up kernels).
+  - Found on the way: a failing sample logged only the exception type; it now logs the message. `resolve_audio` and
+    `load_runtime` refuse symlinks that leave `/data` (fine for a real mount).
+  - [ ] The image itself: needs Docker with the NVIDIA container toolkit (laptop: not installed; or TaAnhQuan's machine,
+    where the draft was first built).
+- [x] **R2. Settle the release entrypoint (D2 vs the Docker draft).** Nov 13: **the Docker path ships**
+  (`docker/predict.py` → `codes/agent/docker_predict.py`, one persistent ASR server, agent in-process). It reads the
+  release config and has the warm-up. The D2 path (`codes/agent/predict.py` → `sample_runtime.py`) passes neither the
+  four measured flags (number/date hints, contact canonical/recovery) nor the release config, so it would ship a
+  weaker agent than the one measured; it stays a development tool. The 5 s minimum agent time is gone: the agent gets
+  what remains of 28 s after ASR, and with under 1 s left it is skipped and the sample gets the untouched-environment
+  row (a sample over 30 s scores 0, so this is never worse). Test: `tests/test_docker_predict.py`.
 - [ ] **Q1. Retrieval settings.** Number of examples and character budget (now 4 and ~6,000), and what to show when
   the best match is weak (validation requests below 0.20 similarity lose 3.8 points each with retrieval). Choose
   candidates offline by training-pool leave-one-out tool coverage (method in `AGENT_FIXES.md` fix 6), then one
@@ -170,7 +183,7 @@ Proposed by Claude, decided by minhnk7 on November 9. D8 and the Docker hand-off
 | # | Decision | Recommendation | Why |
 |---|---|---|---|
 | D1 | Target hardware | **✅ Approved Nov 9 (revised):** design and measure for the **A30** (the stricter case for time), keep the image runnable on both A30 and RTX 5090 with no GPU-locked crash, and ask the organizers which GPU scores the Docker image. | The Rule section says A30, the Docker guide says 5090. The A30 has about half the 5090's memory bandwidth, so anything within 30 s on it is within 30 s on both. torch cu128 supports both. |
-| D2 | Release entrypoint | **✅ Approved Nov 9:** **`codes/agent/predict.py`** (warm workers, one clock per sample), wrapped by `/code/predict.sh` and the notebook. Batch `infer.py` stays diagnostic only. Open risks: no full 634-row run yet (do it as public v2); the prompt-processing step can't be interrupted and may overrun on the A30 (measure under D4). | It already implements the per-sample clock, `time` in ms, mounted-split discovery and timeout containment the guide asks for. |
+| D2 | Release entrypoint | **Changed Nov 13 (R2 in the replan): the Docker path `docker/predict.py` → `docker_predict.py` ships; it is the only one that runs the measured settings.** Nov 9 text: **✅ Approved Nov 9:** **`codes/agent/predict.py`** (warm workers, one clock per sample), wrapped by `/code/predict.sh` and the notebook. Batch `infer.py` stays diagnostic only. Open risks: no full 634-row run yet (do it as public v2); the prompt-processing step can't be interrupted and may overrun on the A30 (measure under D4). | It already implements the per-sample clock, `time` in ms, mounted-split discovery and timeout containment the guide asks for. |
 | D3 | Release failure policy | **✅ Approved Nov 9:** a `--release` mode for `predict.sh` and the notebook. (1) Every ID gets a row; with no usable snapshot, write `{"id","tool_calls":[],"state_hash":"","time"}` and log it. (2) Restart a dead model worker before the next sample; never re-run a sample. (3) Work in a temporary folder and replace `/result/submission.jsonl` in one step, leaving other files in `/result` alone. (4) `predict.sh` fallback: if Python exits abnormally, rebuild the file from the checkpoint plus empty rows for unreached IDs. (5) Print model load time, total predict time and the failed-sample count to stdout; exit 0 whenever a complete file is written. Development runs without `--release` stay strict. Test the fallback by killing the main process mid-run. | Today `predict.py` raises on a missing snapshot and refuses a non-empty output directory. Either would leave the organizers with no `submission.jsonl`. |
 | D4 | LLM precision on the target | **✅ Decided Nov 9 (by minhnk7):** all testing, debugging and optimization happens on **NF4** on the laptop. The bf16-vs-NF4 conclusion is made later, in one session on a separate, larger machine. To keep that possible: precision is a setting in `configs/mvp.json`, not hard-coded, and nothing may assume NF4. If that session doesn't happen before the final image is built, ship NF4. A bf16 release also needs a ≥ 24 GB GPU for the Nov 20–23 private round. **Nov 12, rented RTX 3090 ([`GPU_RENTAL_SESSION.md`](GPU_RENTAL_SESSION.md)): bf16 33.73 vs NF4 35.72 on the 200 cases, same output speed (CPU-bound) → ship NF4.** | NF4 was forced by the laptop's 8 GB VRAM. bf16 fits easily in 32 GB and is likely faster and closer to the reference model, but it cannot be measured locally. |
 | D5 | Repeatability | **✅ Approved Nov 9:** kernel selection never crashes the release. Order: (1) use a captured profile matching this exact GPU and weights (laptop now, separate machine later); (2) otherwise pin each FLA autotuner by rule to the first candidate valid for the input shape, with no benchmarking; (3) if that candidate is invalid on this GPU, autotune that one kernel and log it. Development validation runs use the laptop profile by default. Before relying on (2), compare its speed with autotuning on the 30 development cases. Priority is below D7. Our laptop private-round results will still differ from the organizers' hardware, so expect their 5-run average. | Needed for the notebook/`predict.sh` score-match rule. The current profile is locked to the laptop RTX 5060 and fails on other GPUs. |
