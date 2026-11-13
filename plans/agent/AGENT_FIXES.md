@@ -104,6 +104,15 @@ Missing calls are mostly misread requests (wrong flight action, wrong app), with
     vs 0.20; near-copies (> 0.6) 4% vs 1%. By best-match similarity: < 0.20, 78 samples, −3.8 points each (weaker
     than the static set); 0.20-0.30, +9.2; 0.30-0.45, +3.3; ≥ 0.45 (30 samples), +24.1. Reweighted to the
     public test's mix: about **+2.7**, not +5.3. Not tuning a similarity cutoff on these validation results.
+  - **Weak matches checked on the training pool (Nov 13, Q1): no cutoff.** 200 training-pool records
+    ([`splits/retrieval_tuning_ids.json`](../../splits/retrieval_tuning_ids.json), `random.Random(0)`) left out of a
+    1,110-example bank, gold request text, release flags. Retrieved **53.20** vs static 5 **41.80**. Retrieval is ahead
+    in every similarity bucket: < 0.15 +3.0 per sample (21), 0.15-0.20 +0.2 (40), 0.20-0.25 +3.2, 0.25-0.30 +6.0,
+    0.30-0.35 +6.5, 0.35-0.45 +13.3, ≥ 0.45 +28.7 (59). Falling back to the static 5 below a cutoff t only lowers the
+    fold score (t = 0.15: 52.88; 0.20: 52.84; 0.30: 51.59). So the −3.8 points on validation's weak matches is noise,
+    not a trend, and the +2.7 public-test estimate above is likely pessimistic. Runs:
+    `reports/retrieval-tuning/fold-gold-{bank,static}` (bank file `.runtime/retrieval-tuning/bank_minus_fold.json`,
+    built with `demo_retrieval --prepare --leave-out splits/retrieval_tuning_ids.json`).
   - Mix: the static 5 first, then the 3 most similar (`configs/agent_demonstrations_mix_v1.json`), so a request with
     no similar scenario still sees the general examples. ~1,100 more prompt tokens per step. **39.17**: state 99,
     fully correct 54, deadline stops 35 (longer prompt, laptop). Low-similarity requests still lose (−2.2 points
@@ -140,3 +149,4 @@ Not planned: missing calls (understanding errors), the email/chat convention of 
 | + fix 6, retrieved demonstrations instead of the static 5 (release) | **40.45** (+5.29 vs 35.16; ≈ +2.7 at the public test's similarity mix) | `...-dates-fastjson-retrieval` |
 | fix 6 variant: static 5 + 3 retrieved | 39.17 (35 deadline stops; ≈ +2.4 at the public test's mix) | `...-dates-fastjson-mix` |
 | fix 6 + fix 7 (ask when ambiguous) | 39.73 (questions unchanged; prompt-change noise; off) | `...-dates-fastjson-retrieval-ambiguous` |
+| Training fold (200 training-pool records, gold text): retrieved vs static 5 | 53.20 vs 41.80 (no similarity cutoff helps; Q1 no change) | `reports/retrieval-tuning/fold-gold-{bank,static}` |

@@ -79,10 +79,13 @@ minhnk7 (laptop RTX 5060; owns the release):
   weaker agent than the one measured; it stays a development tool. The 5 s minimum agent time is gone: the agent gets
   what remains of 28 s after ASR, and with under 1 s left it is skipped and the sample gets the untouched-environment
   row (a sample over 30 s scores 0, so this is never worse). Test: `tests/test_docker_predict.py`.
-- [ ] **Q1. Retrieval settings.** Number of examples and character budget (now 4 and ~6,000), and what to show when
-  the best match is weak (validation requests below 0.20 similarity lose 3.8 points each with retrieval). Choose
-  candidates offline by training-pool leave-one-out tool coverage (method in `AGENT_FIXES.md` fix 6), then one
-  200-case run per candidate. Showing the static 5 alongside did not help (39.17).
+- [x] **Q1. Retrieval settings.** Nov 13: **no change.** Weak matches were the open question (validation requests
+  below 0.20 similarity lost 3.8 points each). On a 200-record training-pool fold left out of the bank (gold text),
+  retrieval scores 53.20 vs 41.80 for the static 5 and wins in every similarity bucket, including < 0.15 (+3.0); any
+  static fallback below a cutoff lowers the fold score. The validation loss was noise. Number of examples and
+  budget stay 4 / ~6,000: longer prompts cost deadline stops on the laptop (mix run: 35 stops), and a shorter prompt
+  is untested but not expected to help. Details: `AGENT_FIXES.md` fix 6. Showing the static 5 alongside did not help
+  (39.17).
 - [ ] **F. Combined run and freeze.** One 200-case run with every accepted flag together (they can interact), update
   the release config, final image.
 
