@@ -111,6 +111,19 @@ Missing calls are mostly misread requests (wrong flight action, wrong app), with
   - **Release: retrieved only** (`configs/release_agent_v1.json` → the bank). Better than the mix on score, fully
     correct samples and deadlines; the mix file stays for reference.
 
+- [x] **7. Ask which item when several fit (`--ask-when-ambiguous`, rejected, off).** After retrieval, clarification
+  is the second-largest loss (missed 8.0 points in 16 samples, unneeded 5.0 in 10). Most missed ones are "which
+  one?" cases: several listed items fit the description and gold asks for the item's ID. Training pool: after a
+  list of 2+ items gold acts 661 times and asks 102 (≈60 of them contacts, already handled by the clarification
+  policy); the non-contact asks are semantic (two kitchen appliances, two meetings at the same time), so no string
+  rule. Tried a sentence added to prompt rule 3 instead (`codes/agent/prompts.py` `AMBIGUITY_RULE`).
+  **Result: 40.45 → 39.73, no effect on its target**: samples with a question 21 → 21, missed 16 → 15. All 20
+  changed samples (10 better, 10 worse) are ones where neither run asked: the longer prompt shifts unrelated
+  choices. So a prompt edit alone moves about ±0.7 points. Run: `...-dates-fastjson-retrieval-ambiguous`.
+  Also checked offline on the training pool and dropped: a default source account for transfers (gold uses the
+  payment account 45 times, savings 25, depending on the request) and adding history turns to the retrieval query
+  (tool coverage for records with history 58% → 46-50%).
+
 Not planned: missing calls (understanding errors), the email/chat convention of searching contacts without a query
 (10 of 15 such training-pool calls, too weak to act on), fine-tuning.
 
@@ -126,3 +139,4 @@ Not planned: missing calls (understanding errors), the email/chat convention of 
 | Same, kernels pinned by load-time warm-up instead of the saved profile (release behaviour) | 35.58 (3 samples differ: 2 better, 1 worse; kernel numerics, not a fix) | `...-dates-fastjson-warmup` |
 | + fix 6, retrieved demonstrations instead of the static 5 (release) | **40.45** (+5.29 vs 35.16; ≈ +2.7 at the public test's similarity mix) | `...-dates-fastjson-retrieval` |
 | fix 6 variant: static 5 + 3 retrieved | 39.17 (35 deadline stops; ≈ +2.4 at the public test's mix) | `...-dates-fastjson-mix` |
+| fix 6 + fix 7 (ask when ambiguous) | 39.73 (questions unchanged; prompt-change noise; off) | `...-dates-fastjson-retrieval-ambiguous` |

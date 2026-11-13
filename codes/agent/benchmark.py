@@ -135,6 +135,8 @@ def main(argv=None):
                         help="default off: capitalise contact queries and re-search with the stored name")
     parser.add_argument("--date-hints", action="store_true",
                         help="default off: add calendar dates for relative day words (mai, thứ X tuần sau)")
+    parser.add_argument("--ask-when-ambiguous", action="store_true",
+                        help="default off: prompt rule to ask which item when several listed items fit the request")
     parser.add_argument("--contact-recovery", action="store_true",
                         help="default off: after an empty contact search, list contacts and re-search the closest name")
     args = parser.parse_args(argv)
@@ -232,7 +234,7 @@ def main(argv=None):
     initial_prompt_tokens = {}
     for sid, request in requests.items():
         messages = build_messages(request, args.protocol, demonstrations=demonstrations, number_hints=args.number_hints,
-                                  date_hints=args.date_hints)
+                                  date_hints=args.date_hints, ask_when_ambiguous=args.ask_when_ambiguous)
         prompt = backend.tokenizer.apply_chat_template(messages, tokenize=False,
             add_generation_prompt=True, enable_thinking=False)
         count = len(backend.tokenizer(prompt, add_special_tokens=False)["input_ids"])
@@ -249,6 +251,7 @@ def main(argv=None):
                   "contact_canonical": args.contact_canonical,
                   "contact_recovery": args.contact_recovery,
                   "date_hints": args.date_hints,
+                  "ask_when_ambiguous": args.ask_when_ambiguous,
                   "suite_sha256": sha(args.suite),
                   "protocol": args.protocol,
                   "guard_mode": args.guard_mode,
@@ -286,7 +289,7 @@ def main(argv=None):
                             release=backend.is_production, number_hints=args.number_hints,
                             argument_policy=argument_policy, clarification_policy=clarification_policy,
                             contact_canonical=args.contact_canonical, contact_recovery=args.contact_recovery,
-                            date_hints=args.date_hints)
+                            date_hints=args.date_hints, ask_when_ambiguous=args.ask_when_ambiguous)
         metrics = strict_metrics(result.submission, indexed[sid]["label"]["tool_calls"], hashes[sid])
         row = {"id": sid, **metrics, "status": result.status, "termination_reason": result.termination_reason,
                "elapsed_seconds": result.elapsed_seconds, "attempts": result.attempts, "error": result.error,

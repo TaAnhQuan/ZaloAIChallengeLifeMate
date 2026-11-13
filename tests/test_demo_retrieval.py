@@ -97,5 +97,17 @@ class DemoRetrievalTests(unittest.TestCase):
         self.assertNotIn("mua sữa", system)
 
 
+class AmbiguityRuleTests(unittest.TestCase):
+    def test_rule_is_added_to_rule_3_only_when_enabled(self):
+        from codes.agent.prompts import AMBIGUITY_RULE, RULE3_END
+        payload = {"request_text": "tắt cái máy dưới bếp", "context": {}, "history": [], "tools": [{"name": "a.b"}]}
+        current = SimpleNamespace(request_text=payload["request_text"], tools=tuple(payload["tools"]),
+                                  to_payload=lambda: json.loads(json.dumps(payload)))
+        off = build_messages(current)[0]["content"]
+        on = build_messages(current, ask_when_ambiguous=True)[0]["content"]
+        self.assertNotIn(AMBIGUITY_RULE, off)
+        self.assertIn(RULE3_END + AMBIGUITY_RULE + "4.", on)
+
+
 if __name__ == "__main__":
     unittest.main()

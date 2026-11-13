@@ -56,7 +56,8 @@ def run_sample(sample_id: str, request: AgentRequest, *, env_factory, backend,
                demonstrations=None, absolute_deadline=None,
                argument_policy=None, clarification_policy=None,
                number_hints: bool = False, contact_canonical: bool = False,
-               contact_recovery: bool = False, date_hints: bool = False) -> ExecutionResult:
+               contact_recovery: bool = False, date_hints: bool = False,
+               ask_when_ambiguous: bool = False) -> ExecutionResult:
     """Call env_factory exactly once; export only that environment's actual state.
 
     env_factory is a zero-argument closure binding split/id/root. backend exposes
@@ -79,7 +80,7 @@ def run_sample(sample_id: str, request: AgentRequest, *, env_factory, backend,
     env, error, submission = None, None, None
     reason = "attempt_limit"
     messages = build_messages(request, protocol, demonstrations=demonstrations, number_hints=number_hints,
-                              date_hints=date_hints)
+                              date_hints=date_hints, ask_when_ambiguous=ask_when_ambiguous)
     if hasattr(demonstrations, "select"):
         trace.append({"event": "demonstrations", "source_ids": list(demonstrations.select(request).source_ids)})
     allowed = {tool["name"] for tool in request.tools}

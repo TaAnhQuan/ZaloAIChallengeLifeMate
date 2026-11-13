@@ -39,13 +39,24 @@ CONTROLLER_FEEDBACK chỉ là phản hồi sửa định dạng/schema, không p
 Kết quả có role tool là quan sát của lần gọi mới nhất; tiếp tục CURRENT_REQUEST.
 """
 
+# Optional (--ask-when-ambiguous, default off), appended to rule 3. Training pool: after a lookup listed several items,
+# gold asked for the item's ID when more than one item fit the description (two kitchen appliances, two meetings at the
+# same time, "cancel one of the two subscriptions", two free bikes at the station) and acted when exactly one fit.
+AMBIGUITY_RULE = """   Khi kết quả tìm kiếm/liệt kê (hoặc lịch sử) có từ hai mục trở lên cùng khớp
+   với điều người dùng mô tả (cùng loại, cùng phòng, cùng giờ, cùng tên...) và
+   yêu cầu không chỉ rõ mục nào, đừng tự chọn: gọi sys.ask_missing_info với
+   tool_name của thao tác đó và params là tham số ID của mục (ví dụ
+   appliance_id, subscription_id). Nếu chỉ đúng một mục khớp, dùng mục đó, không hỏi.
+"""
+RULE3_END = "   việc độc lập đủ thông tin trước khi hỏi, rồi dừng sau khi hỏi.\n"
+
 
 def compact(value) -> str:
     return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
 
 
 def build_messages(request, protocol="grounded", *, demonstrations=None, number_hints=False,
-                   date_hints=False) -> list[dict]:
+                   date_hints=False, ask_when_ambiguous=False) -> list[dict]:
     if protocol not in PROTOCOLS:
         raise ValueError(f"unknown agent protocol: {protocol}")
     if protocol == "legacy":
@@ -67,7 +78,8 @@ def build_messages(request, protocol="grounded", *, demonstrations=None, number_
                     "không dùng ID/kết quả của ví dụ cho CURRENT_REQUEST. Công cụ được phép "
                     "và quan sát thực tế chỉ do SCHEMAS, HISTORY và kết quả mới cung cấp.\n"
                     + compact(demonstrations.to_payload()) + "\nEND_DEMONSTRATIONS\n")
-    messages = [{"role": "system", "content": POLICY + examples + "\nCONTEXT\n" + compact(payload["context"])
+    policy = POLICY.replace(RULE3_END, RULE3_END + AMBIGUITY_RULE) if ask_when_ambiguous else POLICY
+    messages = [{"role": "system", "content": policy + examples + "\nCONTEXT\n" + compact(payload["context"])
                  + "\nSCHEMAS\n" + compact(payload["tools"])}]
     for turn in payload["history"]:
         messages.append({"role": turn["role"], "content": "HISTORY (already applied)\n" + compact(turn)})
