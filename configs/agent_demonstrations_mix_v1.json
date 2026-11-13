@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "kind": "retrieval_mix",
+  "note": "The 5 static examples, then up to 3 training-pool examples most similar to the request (codes/agent/demo_retrieval.py).",
+  "fixed": "configs/agent_demonstrations_v1.json",
+  "bank": "configs/agent_demonstration_bank_v1.json",
+  "k": 3,
+  "char_budget": 4500
+}

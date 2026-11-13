@@ -117,9 +117,16 @@ def prepare_examples(records, catalog, source_ids, *, excluded_ids, split):
 
 def load_demonstrations(path, *, excluded_ids=(), dataset_sha256=None, catalog_sha256=None):
     document = json.loads(Path(path).read_text(encoding="utf-8"))
+    if document.get("kind") == "retrieval_mix":          # static examples + per-request ones; each part checks provenance
+        from .demo_retrieval import load_mix
+        return load_mix(document, excluded_ids=set(excluded_ids), dataset_sha256=dataset_sha256,
+                        catalog_sha256=catalog_sha256)
     for key, expected in (("dataset_sha256", dataset_sha256), ("catalog_sha256", catalog_sha256)):
         if expected is not None and document.get(key) != expected:
             raise ValueError(f"demonstration {key} differs")
+    if document.get("kind") == "retrieval_bank":         # per-request selection (codes/agent/demo_retrieval.py)
+        from .demo_retrieval import load_bank
+        return load_bank(document, excluded_ids=set(excluded_ids))
     return validate_examples(document, excluded_ids=set(excluded_ids))
 
 

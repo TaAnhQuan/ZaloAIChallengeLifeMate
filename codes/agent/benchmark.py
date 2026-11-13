@@ -266,7 +266,7 @@ def main(argv=None):
                   "scope": suite.get("scope", "frozen train validation; local diagnostics"), "metric": "strict diagnostics, not official fuzzy F1",
                   "timing": "prebuilt text; excludes ASR and model load; controller/generation/tools included"}
     provenance["source_sha256"] = {name: sha(Path(__file__).parent / name)
-                                    for name in ("backend.py", "backend_select.py", "benchmark.py", "runner.py", "inputs.py", "actions.py", "prompts.py", "constraints.py", "guards.py", "demonstrations.py", "argument_policy.py", "clarification_policy.py", "contact_resolution.py", "date_hints.py", "kernel_profile.py")}
+                                    for name in ("backend.py", "backend_select.py", "benchmark.py", "runner.py", "inputs.py", "actions.py", "prompts.py", "constraints.py", "guards.py", "demonstrations.py", "demo_retrieval.py", "argument_policy.py", "clarification_policy.py", "contact_resolution.py", "date_hints.py", "kernel_profile.py")}
     (output / "manifest.json").write_text(json.dumps(provenance, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     rows = []
     for i, sid in enumerate(ids, 1):

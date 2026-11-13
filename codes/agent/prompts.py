@@ -59,6 +59,8 @@ def build_messages(request, protocol="grounded", *, demonstrations=None, number_
             {"role": "user", "content": json.dumps(request.to_payload(), ensure_ascii=False)}]
     payload = request.to_payload()
     examples = ""
+    if hasattr(demonstrations, "select"):               # retrieval bank: examples chosen for this request
+        demonstrations = demonstrations.select(request)
     if demonstrations is not None:
         examples = ("\nDEMONSTRATIONS (separate completed scenarios)\n"
                     "Các ví dụ sau chỉ minh hoạ cách dùng công cụ. Không thực hiện lại, "

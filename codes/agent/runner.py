@@ -80,6 +80,8 @@ def run_sample(sample_id: str, request: AgentRequest, *, env_factory, backend,
     reason = "attempt_limit"
     messages = build_messages(request, protocol, demonstrations=demonstrations, number_hints=number_hints,
                               date_hints=date_hints)
+    if hasattr(demonstrations, "select"):
+        trace.append({"event": "demonstrations", "source_ids": list(demonstrations.select(request).source_ids)})
     allowed = {tool["name"] for tool in request.tools}
     guard = ActionGuard(request) if guard_mode != "off" else None
     kinds = {tool.get("name"): tool.get("kind") for tool in request.tools}
