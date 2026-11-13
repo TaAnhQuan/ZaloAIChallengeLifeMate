@@ -88,7 +88,7 @@ Missing calls are mostly misread requests (wrong flight action, wrong app), with
     the same model code), so the run shows no measurable latency change. Kept: same output, cheaper per token.
   - [ ] Not tried: CUDA graphs / `torch.compile` with a static cache, `causal_conv1d`, shorter prompts.
 
-- [ ] **6. Demonstrations chosen per request (Nov 13).** Error breakdown of the release-behaviour run
+- [x] **6. Demonstrations chosen per request (Nov 13).** Error breakdown of the release-behaviour run
   (`reports/policy-ab-v1/error-analysis-warmup`): arguments still lose 29.9 points in 68 samples, a long tail of
   per-tool conventions (reminder wording, ride destinations, date formats, which optional keys gold includes). The
   5 static demonstrations show the same scenarios for every request. A bank of all 1,310 training-pool trajectories
@@ -105,7 +105,11 @@ Missing calls are mostly misread requests (wrong flight action, wrong app), with
     than the static set); 0.20-0.30, +9.2; 0.30-0.45, +3.3; ≥ 0.45 (30 samples), +24.1. Reweighted to the
     public test's mix: about **+2.7**, not +5.3. Not tuning a similarity cutoff on these validation results.
   - Mix: the static 5 first, then the 3 most similar (`configs/agent_demonstrations_mix_v1.json`), so a request with
-    no similar scenario still sees the general examples. ~1,300 more prompt tokens per step. RESULT PENDING.
+    no similar scenario still sees the general examples. ~1,100 more prompt tokens per step. **39.17**: state 99,
+    fully correct 54, deadline stops 35 (longer prompt, laptop). Low-similarity requests still lose (−2.2 points
+    each), so the static examples do not fix that; reweighted to the public test ≈ +2.4. Run: `...-dates-fastjson-mix`.
+  - **Release: retrieved only** (`configs/release_agent_v1.json` → the bank). Better than the mix on score, fully
+    correct samples and deadlines; the mix file stays for reference.
 
 Not planned: missing calls (understanding errors), the email/chat convention of searching contacts without a query
 (10 of 15 such training-pool calls, too weak to act on), fine-tuning.
@@ -120,4 +124,5 @@ Not planned: missing calls (understanding errors), the email/chat convention of 
 | + fix 4 (date hints) | **35.16** (+0.33, all in samples where it fired) | `asr-smallrun1-argv2-clarify11-alloc-hints-contact-recovery-dates` |
 | + faster JSON constraint | 35.16 (identical calls where no deadline) | `asr-smallrun1-argv2-clarify11-alloc-hints-contact-recovery-dates-fastjson` |
 | Same, kernels pinned by load-time warm-up instead of the saved profile (release behaviour) | 35.58 (3 samples differ: 2 better, 1 worse; kernel numerics, not a fix) | `...-dates-fastjson-warmup` |
-| + fix 6, retrieved demonstrations instead of the static 5 | **40.45** (+5.29 vs 35.16; ≈ +2.7 at the public test's similarity mix) | `...-dates-fastjson-retrieval` |
+| + fix 6, retrieved demonstrations instead of the static 5 (release) | **40.45** (+5.29 vs 35.16; ≈ +2.7 at the public test's similarity mix) | `...-dates-fastjson-retrieval` |
+| fix 6 variant: static 5 + 3 retrieved | 39.17 (35 deadline stops; ≈ +2.4 at the public test's mix) | `...-dates-fastjson-mix` |

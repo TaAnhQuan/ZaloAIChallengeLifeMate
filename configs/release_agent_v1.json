@@ -2,7 +2,7 @@
   "schema": "lifemate-agent-release-v1",
   "note": "Agent settings for every submission entry point. Change only together with a 200-case validation result recorded in plans/agent/AGENT_FIXES.md.",
   "guard_mode": "enforce",
-  "demonstrations": "configs/agent_demonstrations_v1.json",
+  "demonstrations": "configs/agent_demonstration_bank_v1.json",
   "argument_policy": "configs/argument_policy_v2.json",
   "clarification_policy": "configs/clarification_policy_v1_1.json",
   "number_hints": true,
