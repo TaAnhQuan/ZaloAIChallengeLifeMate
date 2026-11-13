@@ -1,9 +1,108 @@
 # Open work and task division
 
-Revised **November 9, 2026** after merging `main` (`1ceab5b`) into `agent/sample-deadline`. The first version (November 6,
-TaAnhQuan) predates the deadline runtime and kernel-profile work on this branch and the official Docker guide; both change
-what is still open. Solution freeze: **November 16, 2026, 23:59 (UTC+7)**, at most two solution uploads. Tick boxes as work
-is finished.
+Revised **November 13, 2026** (replan below, after reaching 40.45) and **November 9** (after merging `main` `1ceab5b`
+into `agent/sample-deadline`). The first version (November 6, TaAnhQuan) predates the deadline runtime, the kernel work
+and the official Docker guide. Solution freeze: **November 16, 2026, 23:59 (UTC+7)**, at most two solution uploads. Tick
+boxes as work is finished.
+
+## Replan, November 13: agent-only sprint for two people
+
+**Where we are.** Local score **40.45** on the 200 validation cases with small-run1 ASR text (35.16 on Nov 12, 33.75 on
+Nov 11). The jump came from demonstrations chosen per request from a bank of the 1,310 training-pool trajectories
+([`AGENT_FIXES.md`](AGENT_FIXES.md), fix 6). Expect about **+2.7, not +5.3, on the private test**: validation requests are
+closer to the training pool than public-test requests are, and the gain is concentrated in close matches. The release
+config [`configs/release_agent_v1.json`](../../configs/release_agent_v1.json) has the bank, argument policy v2,
+clarification policy v1.1, number and date hints, contact canonical and recovery; NF4 (D4); kernels pinned by a
+load-time warm-up on any GPU ([`GPU_RENTAL_SESSION.md`](GPU_RENTAL_SESSION.md)).
+
+ASR is done (small-run1, WER 13.2%), so **both members work on the agent** until the quality freeze. Where the
+59.5 lost points are now (`reports/policy-ab-v1/error-analysis-retrieval`):
+
+| Cause | Points | Samples | What is behind it |
+|---|---|---|---|
+| Argument mismatch | 25.4 | 58 | wrong ID 17, free text 20 (`reminders.create.content` 5, `sms.send.content` 3), wrong value 17, date/time 12, missing key 12, extra key 11 |
+| Missed clarification | 8.0 | 16 | mostly "which item?" when several listed items fit; a prompt rule changed nothing (fix 7) |
+| Missing call | 7.6 | 18 | misread requests (wrong app or action) |
+| Deadline | 5.0 | 10 | laptop speed; about 0.6 points on A30-class hardware |
+| Unneeded clarification | 5.0 | 10 | 2 forced by clarification policy v1.1, 8 by the model |
+| Extra write | 4.8 | 13 | |
+| Other (acted out of scope, no action, extra read) | 3.8 | 10 | |
+
+### Rules for working in parallel
+
+- Every change is an opt-in flag or a new config file, off by default, with unit tests. Only minhnk7 edits
+  `configs/release_agent_v1.json`, and only with a 200-case result recorded in `AGENT_FIXES.md`.
+- **A/B on one machine.** Baseline = the release settings on your machine with your kernel profile; the candidate =
+  the same plus its flag. Scores from different GPUs are never compared (different numerics).
+  `KERNEL_PROFILE=... scripts/validation_run.sh <name> [flags]` runs the release settings plus the flags, then the
+  score and the error analysis (~45 min on the laptop).
+- **Noise.** A prompt edit alone moves the score about ±0.7 (fix 7). Accept a change only if the samples that changed
+  are the ones it targets (check the traces), not on the total alone.
+- Derive rules from the training pool (`splits/train_ids.json`), never from validation IDs; validation measures and
+  picks which failure class to work on.
+- Short branches off `main`, one PR per change with its result. minhnk7 merges agent PRs.
+
+### Second machine for TaAnhQuan (if an NVIDIA GPU with at least 8 GB is available; Linux or WSL with a C compiler)
+
+1. Agent environment as in [`scripts/rental/setup.sh`](../../scripts/rental/setup.sh): Python 3.12 venv at
+   `.runtime/agent-venv` from `requirements/agent-benchmark-linux-cu128.txt`, Qwen3.5-4B at revision `851bf6e8`.
+2. On that machine: gold replay (`python -B -m codes.evaluation.replay` → `reports/gold-replay`) and the validation ASR
+   run with small-run1, beam 5 (`codes.agent.prepare_asr`, see `codes/agent/README.md`) →
+   `reports/validation-asr-small-run1-beam5`. The benchmark checks the ASR model folder recorded in that run, so it
+   must be made on the same machine.
+3. Kernel profile once: `scripts/rental/capture_profile.py --precision nf4 --output configs/kernel_profiles/<gpu>-nf4-v1.json`.
+   Not `--kernel-warmup` for A/B: the warm-up picks kernels per boot and adds noise between runs.
+4. Baseline: `KERNEL_PROFILE=... scripts/validation_run.sh <gpu>-release-baseline`.
+
+Without a GPU: do the training-pool analysis and the code with tests, and hand the flag to minhnk7 to run.
+
+### Work split
+
+minhnk7 (laptop RTX 5060; owns the release):
+
+- [ ] **R1. Release check end to end.** Build the image from `docker/Dockerfile.DRAFT`, run `predict.sh` on about 10
+  validation cases mounted as `/data`: bank loads, warm-up pins 6 kernels, `time` on every row, output format, and the
+  notebook output equals `predict.sh` output. Nothing from Nov 12-13 has run through the image yet.
+- [ ] **R2. Settle the release entrypoint (D2 vs the Docker draft).** `docker/predict.py` → `docker_predict.py` reads
+  the release config and has the warm-up; `codes/agent/predict.py` (D2) has neither. Also the 5 s minimum agent time
+  in `docker_predict.py`, which can push a sample past 30 s after a slow ASR step.
+- [ ] **Q1. Retrieval settings.** Number of examples and character budget (now 4 and ~6,000), and what to show when
+  the best match is weak (validation requests below 0.20 similarity lose 3.8 points each with retrieval). Choose
+  candidates offline by training-pool leave-one-out tool coverage (method in `AGENT_FIXES.md` fix 6), then one
+  200-case run per candidate. Showing the static 5 alongside did not help (39.17).
+- [ ] **F. Combined run and freeze.** One 200-case run with every accepted flag together (they can interact), update
+  the release config, final image.
+
+TaAnhQuan (ASR finished; also owns D and E below):
+
+- [ ] **T0. Second machine** (above) and its release baseline run, or skip and hand flags to minhnk7.
+- [ ] **Q2. Argument conventions v3** (missing/extra keys, 23 errors). Policy v2 always drops
+  `calendar.list_events.date_from/date_to` and `smart_home.get_status.room`, yet validation gold includes them in 3
+  samples each: find in the training pool when gold keeps them (for example, the request names a date or a room) and
+  keep them then. Same question for `contacts.search` without a query (4 extra-key errors) and
+  `podcast_radio.search.query` values. Code: `codes/agent/argument_policy.py`; new config
+  `configs/argument_policy_v3.json`, so v2 stays the baseline.
+- [ ] **Q3. Free-text arguments** (20 errors): `reminders.create.content`, `sms.send.content`, `notes.create.content`,
+  `tasks.add.title`. Compare training-pool gold wording with the request text: what gold keeps and drops ("nhắc
+  tôi", times, names, politeness words). Then a rule applied to the argument (deterministic, preferred) or a prompt
+  line (±0.7 noise). Fuzzy matching thresholds: `codes/evaluation/matching.py`.
+- [ ] **E1. Public test v2** (D8 is TaAnhQuan's call): one upload from the 40.45 settings calibrates the local scorer
+  against the portal before the final image (the public draft v1 was made with a much older agent).
+- [ ] **T1. PhoWhisper-small parameter count** for the solution README (open row in section D).
+
+Not planned: wrong IDs (17; e.g. gold transfers from the payment account 45 times and savings 25, depending on the
+request, so no default rule), missed clarifications (model judgement; fix 7 showed a prompt rule does not move it),
+missing calls, fine-tuning.
+
+### Schedule (replaces the Nov 9 schedule below)
+
+| Date | minhnk7 | TaAnhQuan |
+|---|---|---|
+| Nov 13 (evening) | Push to `main`. R1: image build. Q1 offline candidates. | T0 setup and baseline run. Q2/Q3 training-pool analysis. |
+| Nov 14 | Q1 runs, R2. **23:59: quality freeze**: last flag accepted. | Q2/Q3 runs (or hand to minhnk7), PRs. E1 upload. |
+| Nov 15 | F: combined run, release config, final image, organizer-command regression. | Checksums, README parts (T1), review of the final image. |
+| Nov 16 | Fixes only. | Sign-off and final upload before 23:59 (UTC+7). |
+| Nov 20-23 | Private round: run the frozen image on our hardware, submit by Nov 23, 23:59. | Same. |
 
 ## Status today
 
@@ -35,6 +134,8 @@ is finished.
   gold text and **33.75** on small-run1 ASR text (33.42 if samples over 30 s including ASR score 0). Three agent fixes
   in [`AGENT_FIXES.md`](AGENT_FIXES.md) (exact contact names, recovery after an empty contact search, date hints) raise
   the ASR-text score to **35.16**; all are on in `configs/release_agent_v1.json`.
+- **Update Nov 12-13:** D4 decided (NF4) on a rented RTX 3090; kernels pinned by a load-time warm-up for any GPU;
+  faster JSON constraint; per-request demonstrations raise the local score to **40.45**. See the replan above.
 - The full pinned Qwen3.5-4B is already cached on the agent member's machine (`.runtime/huggingface`, 11 GB).
 - The agent environment has torch 2.7.1+cu128 and Transformers 5.22.1, which run on Blackwell (sm_120) and are compatible
   with CUDA ≤ 13.2.
@@ -128,7 +229,7 @@ model cutoffs. On the public draft (old batch path), 20 of 634 rows exceeded 30 
 | [x] | Re-establish the 200-case baseline (gold + fresh ASR) with the fixed profile, replacing `agent_validation_baseline_v1` as the reference. Done: gold 35.61 (Nov 9, `reports/policy-ab-v1/gold-baseline`); ASR re-measured with the final configuration (`reports/policy-ab-v1/asr-*`) | [configs/agent_validation_baseline_v1.json](../../configs/agent_validation_baseline_v1.json) |
 | [x] | Error analysis of all 200 validation cases, gold text and fresh ASR (done Nov 9: [`ERROR_ANALYSIS.md`](ERROR_ANALYSIS.md)). Originally scoped to the 121 multi-call validation cases with gold text, separating agent faults from ASR faults (wrong tool, missing call, clarify vs act, ID namespaces, business failures) | `score/samples.jsonl` and `traces.jsonl` under the validation reports; ids in [splits/val_ids.json](../../splits/val_ids.json) |
 | [x] | At most two single-factor fixes for the top failure classes (D7), each scored on all 200 cases. Done Nov 10–11: argument policy v1/v2, clarification policy v1/v1.1, GPU memory fix, number hints (35.61 → 43.79 gold); see `archive/agent/ONE_DAY_FIXES.md`. Further fixes: [`AGENT_FIXES.md`](AGENT_FIXES.md) | [prompts.py](../../codes/agent/prompts.py), [guards.py](../../codes/agent/guards.py), [constraints.py](../../codes/agent/constraints.py), [demonstrations.py](../../codes/agent/demonstrations.py) |
-| [ ] | Capture and verify a target-GPU kernel profile at the chosen precision (D4, D5) | `codes/evaluation/capture_kernel_profile.py` |
+| [x] | Capture and verify a target-GPU kernel profile at the chosen precision (D4, D5). Replaced Nov 12 by a load-time warm-up that tunes and pins the kernels on whatever GPU the image runs on (200 cases: same score and speed as the saved laptop profile) | [kernel_profile.py](../../codes/agent/kernel_profile.py) `pin_from_warmup`, [`GPU_RENTAL_SESSION.md`](GPU_RENTAL_SESSION.md) |
 
 ## D. ASR (owner: TaAnhQuan)
 
@@ -152,7 +253,7 @@ model cutoffs. On the public draft (old batch path), 20 of 634 rows exceeded 30 
 | [ ] | Record image MD5 and output checksums; team sign-off |
 | [ ] | Regression run and freeze by November 15; final upload by November 16, 23:59 (UTC+7) |
 
-## Proposed schedule
+## Proposed schedule (Nov 9; superseded by the Nov 13 schedule above)
 
 | Date | Work |
 |---|---|

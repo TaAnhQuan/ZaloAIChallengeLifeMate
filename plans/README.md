@@ -5,10 +5,12 @@ once it is finished or superseded, and update links to it.
 
 ## Current
 
-- **Plan to the Nov 16 freeze:** [`agent/OPEN_WORK_DIVISION.md`](agent/OPEN_WORK_DIVISION.md): status, release
-  decisions D1–D10, five workstreams with owners and checklists, and the schedule.
+- **Plan to the Nov 16 freeze:** [`agent/OPEN_WORK_DIVISION.md`](agent/OPEN_WORK_DIVISION.md): the Nov 13 replan
+  (agent work split between both members, rules for parallel A/B runs, schedule), release decisions D1–D10 and the
+  workstream checklists.
 - **Agent fixes to the Nov 14 freeze:** [`agent/AGENT_FIXES.md`](agent/AGENT_FIXES.md): contact query canonicalisation
-  and recovery, release-path settings, time arithmetic; results table.
+  and recovery, release-path settings, date hints, faster JSON constraint, per-request demonstrations (40.45),
+  rejected ask-when-ambiguous rule; results table.
 - **Rented RTX 3090 session:** [`agent/GPU_RENTAL_SESSION.md`](agent/GPU_RENTAL_SESSION.md): A30-class
   timing and bf16 vs NF4 (decision D4) on the 200 validation cases; scripts in `scripts/rental/`.
 - [`agent/ERROR_ANALYSIS.md`](agent/ERROR_ANALYSIS.md): Nov 9 error analysis of the 200-case baseline: where the
