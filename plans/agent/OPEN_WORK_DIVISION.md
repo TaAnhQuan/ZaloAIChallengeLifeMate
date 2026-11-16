@@ -60,7 +60,7 @@ Without a GPU: do the training-pool analysis and the code with tests, and hand t
 
 minhnk7 (laptop RTX 5060; owns the release):
 
-- [ ] **R1. Release check end to end.** Build the image from `docker/Dockerfile.DRAFT`, run `predict.sh` on about 10
+- [x] **R1. Release check end to end.** Build the image from `docker/Dockerfile.DRAFT`, run `predict.sh` on about 10
   validation cases mounted as `/data`: bank loads, warm-up pins 6 kernels, `time` on every row, output format, and the
   notebook output equals `predict.sh` output.
   - [x] Nov 13, without the image (Docker is not installed on the laptop): `docker/predict.py` run directly with its
@@ -70,8 +70,17 @@ minhnk7 (laptop RTX 5060; owns the release):
     the benchmark run; scores 1.75 vs 2.00 on these 10 (one sample differs: live ASR and warm-up kernels).
   - Found on the way: a failing sample logged only the exception type; it now logs the message. `resolve_audio` and
     `load_runtime` refuse symlinks that leave `/data` (fine for a real mount).
-  - [ ] The image itself: needs Docker with the NVIDIA container toolkit (laptop: not installed; or TaAnhQuan's machine,
-    where the draft was first built).
+  - [x] Nov 16, the image (Docker + NVIDIA toolkit installed on the laptop with `scripts/install_docker_wsl.sh`):
+    `zac2026-lifemate:v1` built from `docker/Dockerfile.DRAFT`; the same 10 cases checked with
+    `scripts/docker_release_check.sh` under the organizer's conditions (`--network none`, `/data` read-only, fresh
+    `/result`). `predict.sh`: model load 51.5 s including the warm-up, 10/10 rows with the four fields, max 29.0 s, no
+    errors. Notebook run headless ("run all") → `jupyter_submission.jsonl`. **Both score 17.5 on the 10 cases**, the
+    same as the Nov 13 host check, so the notebook's `time` field counts. 8 of 10 state hashes equal; the 2 that
+    differ are deadline stops (timing). The notebook was slower per sample and one deadline stop ended at 30.8 s
+    (scored 0 in both runs). Not changed: the 40.45 laptop run already had deadline stops over 30 s, deadline stops are
+    worth 1.67 of 200 points (2 of 24 score), and the grader's RTX 5090 is several times faster than the laptop.
+    `causal_conv1d` is absent in the image and in the measured environment alike (same speed as measured).
+    Docker requirements now pin `flash-linear-attention`/`fla-core` 0.6.0 and `einops` 0.8.2 (the measured versions).
 - [x] **R2. Settle the release entrypoint (D2 vs the Docker draft).** Nov 13: **the Docker path ships**
   (`docker/predict.py` → `codes/agent/docker_predict.py`, one persistent ASR server, agent in-process). It reads the
   release config and has the warm-up. The D2 path (`codes/agent/predict.py` → `sample_runtime.py`) passes neither the
@@ -86,8 +95,9 @@ minhnk7 (laptop RTX 5060; owns the release):
   budget stay 4 / ~6,000: longer prompts cost deadline stops on the laptop (mix run: 35 stops), and a shorter prompt
   is untested but not expected to help. Details: `AGENT_FIXES.md` fix 6. Showing the static 5 alongside did not help
   (39.17).
-- [ ] **F. Combined run and freeze.** One 200-case run with every accepted flag together (they can interact), update
-  the release config, final image.
+- [x] **F. Combined run and freeze.** Nov 16: no flag was accepted after the 40.45 run (Q1 no change; Q2/Q3 did not
+  arrive before the Nov 14 freeze), so no combined run: `configs/release_agent_v1.json` is unchanged and the R1 image is
+  the final image. Hand-off below.
 
 TaAnhQuan (ASR finished; also owns D and E below):
 
@@ -109,6 +119,34 @@ TaAnhQuan (ASR finished; also owns D and E below):
 Not planned: wrong IDs (17; e.g. gold transfers from the payment account 45 times and savings 25, depending on the
 request, so no default rule), missed clarifications (model judgement; fix 7 showed a prompt rule does not move it),
 missing calls, fine-tuning.
+
+### Hand-off to TaAnhQuan for sign-off and upload (Nov 16)
+
+**Final image:** `zac2026-lifemate:v1`, image ID `sha256:e50ce1557ebb0da503c18b9c6cb4cc5472cd35e07d1228176ee5b9b1e3d0f121`,
+built on minhnk7's laptop from `main` at the commit that adds this section (code, configs, `docker/` and `training_code/`
+identical to the repository; models in `saved_models/` verified against `saved_models/asr/model_manifest.json` and the
+Qwen3.5-4B blob hashes at revision `851bf6e8`). Release settings = the 40.45 validation run.
+
+**Export (organizer format):** `docker save zac2026-lifemate:v1 | gzip` → `zac2026_lifemate.tar.gz` and its `.md5`, in
+`C:\Users\Yoshin\Downloads\ZaloAI\` on minhnk7's laptop. MD5: see `zac2026_lifemate.tar.gz.md5` next to it (also
+recorded below once the export finishes). Rename to `zac2026_<TeamName>.tar.gz` if the portal wants the team name;
+renaming does not change the MD5.
+
+To do before **Nov 16, 23:59 (UTC+7)** (E, TaAnhQuan):
+
+- [ ] Get the tarball from minhnk7 and upload it to Google Drive ("Anyone with the link"); paste the link and MD5 in the
+  portal. At most 2 Docker submissions; only the last counts.
+- [ ] Optional check on your machine: `docker load -i zac2026_lifemate.tar.gz`, then
+  `scripts/docker_release_check.sh zac2026-lifemate:v1 <data-folder> <ids-file> [environment-folder]` (usage in the
+  script). Expect 17.5 on the first 10 validation cases, equal for `predict.sh` and the notebook.
+- [ ] Solution README: ASR PhoWhisper-small fine-tuned (241,734,912 parameters, beam 5), LLM Qwen3.5-4B (4,659,865,088
+  parameters, NF4 weights with BF16 compute, revision `851bf6e8`, context ≤ 16,384), bounded tool-calling loop with
+  JSON-constrained actions, per-request demonstrations retrieved from the training data (`AGENT_FIXES.md` fix 6),
+  argument and clarification policies. Parameter counts are in `training_code/README.md` (T1 done).
+- [ ] `training_code/README.md`: training data and fine-tuned model URLs fixed before the deadline (guide: they must not
+  change afterwards).
+- [ ] Sign-off: image MD5 recorded here, final upload confirmed.
+- [ ] Still unanswered: which GPU the organizers score the image on (D1). The image runs on both.
 
 ### Schedule (replaces the Nov 9 schedule below)
 

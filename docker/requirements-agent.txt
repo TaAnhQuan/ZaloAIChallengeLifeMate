@@ -13,5 +13,7 @@ interegular==0.3.3
 pydantic==2.14.2
 numpy==2.5.4
 # Transformers asks for this: without it the 24 linear-attention layers of Qwen3.5 run in slow reference PyTorch
-# (Linux only; needs triton, which ships with the Linux torch wheel). Pin the version that gets installed after the first build.
-flash-linear-attention
+# (Linux only; needs triton, which ships with the Linux torch wheel). Versions of the 40.45 validation run.
+flash-linear-attention==0.6.0
+fla-core==0.6.0
+einops==0.8.2
