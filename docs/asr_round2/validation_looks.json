@@ -24,6 +24,13 @@
       "purpose": "G final model: validation decode (prepare_asr)",
       "key": "reports\\round2-runs\\G-validation-asr",
       "time": "2026-11-09T22:41:15"
+    },
+    {
+      "n": 4,
+      "purpose": "PROVENANCE RE-RUN, NOT A SELECTION: small-run1 beam 5 on the 200 validation cases inside WSL (RTX 3060) because the recognition check stores the absolute ASR folder path, so the Windows-made run cannot be loaded on Linux. Same model, same beam. User-approved 2026-11-14 (plans/agent/WSL_GPU_BASELINE_PLAN.md). No decision depends on it; transcripts are compared with the earlier runs.",
+      "key": "reports/validation-asr-small-run1-beam5",
+      "time": "2026-11-14T11:52:00"
     }
-  ]
+  ],
+  "note": "limit 3 applies to looks that can influence selection; look 4 is a user-approved provenance re-run (same model, same inputs)."
 }

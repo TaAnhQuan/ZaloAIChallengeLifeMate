@@ -25,3 +25,7 @@
 - Ollama qwen3.5:4b, small-run1 ASR, 200 validation cases: 29.89 vs 28.51, diff +1.38 (95% +0.05 to +3.12), 4 better / 1 worse / 195 tied; state matches 88 vs 83, strict 39 vs 38.
 - Hint thresholds were tuned only on cross-fitted train transcripts; this is one adopted-candidate variant (agent variants used for adoption: 1 of 5).
 - Decision: recommend enabling number hints in the release path; effect is small and the interval barely excludes zero, so the report states it as a modest gain. Pinned Qwen not tested with hints (speed).
+
+## 2026-11-14 11:52 - Validation look 4 (provenance re-run in WSL)
+- Task T0 (plans/agent/OPEN_WORK_DIVISION.md) needs the release baseline on this machine in WSL. The recognition check (`recognition._custom_model`) records the ASR model folder as an absolute path, so the Windows-made run cannot be loaded on Linux; verification is not bypassed.
+- Decision (user, 2026-11-14): decode the 200 validation cases once more in WSL with the same model (small-run1 via the verified `saved_models/asr`) and beam 5. It is a provenance re-run, not a selection: nothing is tuned on it, and its transcripts are compared with the earlier runs (expected identical). Recorded as look 4 in `validation_looks.json`.
