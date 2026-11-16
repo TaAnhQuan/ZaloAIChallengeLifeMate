@@ -127,9 +127,10 @@ built on minhnk7's laptop from `main` at the commit that adds this section (code
 identical to the repository; models in `saved_models/` verified against `saved_models/asr/model_manifest.json` and the
 Qwen3.5-4B blob hashes at revision `851bf6e8`). Release settings = the 40.45 validation run.
 
-**Export (organizer format):** `docker save zac2026-lifemate:v1 | gzip` → `zac2026_lifemate.tar.gz` and its `.md5`, in
-`C:\Users\Yoshin\Downloads\ZaloAI\` on minhnk7's laptop. MD5: see `zac2026_lifemate.tar.gz.md5` next to it (also
-recorded below once the export finishes). Rename to `zac2026_<TeamName>.tar.gz` if the portal wants the team name;
+**Export (organizer format):** `docker save zac2026-lifemate:v1 | gzip` → `zac2026_lifemate.tar.gz`, 19,641,620,286
+bytes, **MD5 `72439f0553a291d2189c7cb19d47570c`**, on minhnk7's laptop in `~/zac-export/` (WSL; from Windows
+`\\wsl.localhost\Ubuntu\home\yoshin\zac-export\`) and copied (MD5 verified) to `C:\Users\Yoshin\Downloads\ZaloAI\`. Check the MD5
+of the uploaded file against this value. Rename to `zac2026_<TeamName>.tar.gz` if the portal wants the team name;
 renaming does not change the MD5.
 
 To do before **Nov 16, 23:59 (UTC+7)** (E, TaAnhQuan):
