@@ -24,7 +24,7 @@ class PolicyTests(unittest.TestCase):
 
     def test_rejects_bad_documents(self):
         with self.assertRaises(ValueError):
-            ArgumentPolicy({"version": 2, "drop": {}})
+            ArgumentPolicy({"version": 3, "drop": {}})
         with self.assertRaises(ValueError):
             ArgumentPolicy({"version": 1, "drop": {"t": "key"}})
 

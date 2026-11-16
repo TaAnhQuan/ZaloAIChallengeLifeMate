@@ -1,0 +1,525 @@
+{
+  "version": 1,
+  "purpose": "write tools with an ID argument that gold calls only after a same-app read; built from training-pool gold only",
+  "rule": {
+    "min_rate": 0.85,
+    "min_calls": 10
+  },
+  "provenance": {
+    "dataset_sha256": "24c42c79fbe8db932fe9817d041c0d0ca422ac8177b413cc1be0cda1fd8941a8",
+    "catalog_sha256": "a994984bb580d7e0d60166641858901d428549682ba3614dbf9269037a33cce0",
+    "pool_sha256": "cfa83d44c6e857227006a050ac9f22b86e8a77b00f294d5bc38f6a4c888b64c2",
+    "pool_size": 1310
+  },
+  "tools": {
+    "banking.transfer": {
+      "lookup": "banking.list_beneficiaries",
+      "lookups": [
+        "banking.list_beneficiaries",
+        "banking.get_balance"
+      ],
+      "calls": 74,
+      "looked_up": 70,
+      "rate": 0.946
+    },
+    "bill_payment.pay": {
+      "lookup": "bill_payment.list_bills",
+      "lookups": [
+        "bill_payment.list_bills"
+      ],
+      "calls": 87,
+      "looked_up": 82,
+      "rate": 0.943
+    },
+    "calendar.update_event": {
+      "lookup": "calendar.list_events",
+      "lookups": [
+        "calendar.list_events"
+      ],
+      "calls": 33,
+      "looked_up": 29,
+      "rate": 0.879
+    },
+    "food_delivery.place_order": {
+      "lookup": "food_delivery.list_restaurants",
+      "lookups": [
+        "food_delivery.list_restaurants"
+      ],
+      "calls": 22,
+      "looked_up": 19,
+      "rate": 0.864
+    },
+    "learning.log_progress": {
+      "lookup": "learning.list_courses",
+      "lookups": [
+        "learning.list_courses"
+      ],
+      "calls": 10,
+      "looked_up": 9,
+      "rate": 0.9
+    },
+    "smart_home.climate_set": {
+      "lookup": "smart_home.get_status",
+      "lookups": [
+        "smart_home.get_status"
+      ],
+      "calls": 34,
+      "looked_up": 31,
+      "rate": 0.912
+    },
+    "smart_home.light_set": {
+      "lookup": "smart_home.get_status",
+      "lookups": [
+        "smart_home.get_status"
+      ],
+      "calls": 111,
+      "looked_up": 98,
+      "rate": 0.883
+    }
+  },
+  "rule_evidence": {
+    "alarm.delete": {
+      "calls": 3,
+      "looked_up": 2,
+      "rate": 0.667,
+      "lookups": [
+        "alarm.list"
+      ]
+    },
+    "alarm.update": {
+      "calls": 6,
+      "looked_up": 2,
+      "rate": 0.333,
+      "lookups": [
+        "alarm.list"
+      ]
+    },
+    "appliances.start_cycle": {
+      "calls": 17,
+      "looked_up": 11,
+      "rate": 0.647,
+      "lookups": [
+        "appliances.list"
+      ]
+    },
+    "appliances.stop": {
+      "calls": 5,
+      "looked_up": 2,
+      "rate": 0.4,
+      "lookups": [
+        "appliances.list"
+      ]
+    },
+    "banking.open_savings": {
+      "calls": 5,
+      "looked_up": 2,
+      "rate": 0.4,
+      "lookups": [
+        "banking.get_balance"
+      ]
+    },
+    "banking.transfer": {
+      "calls": 74,
+      "looked_up": 70,
+      "rate": 0.946,
+      "lookups": [
+        "banking.list_beneficiaries",
+        "banking.get_balance"
+      ]
+    },
+    "bike_rental.reserve": {
+      "calls": 29,
+      "looked_up": 12,
+      "rate": 0.414,
+      "lookups": [
+        "bike_rental.find_bikes"
+      ]
+    },
+    "bill_payment.pay": {
+      "calls": 87,
+      "looked_up": 82,
+      "rate": 0.943,
+      "lookups": [
+        "bill_payment.list_bills"
+      ]
+    },
+    "calendar.cancel_event": {
+      "calls": 21,
+      "looked_up": 16,
+      "rate": 0.762,
+      "lookups": [
+        "calendar.list_events"
+      ]
+    },
+    "calendar.update_event": {
+      "calls": 33,
+      "looked_up": 29,
+      "rate": 0.879,
+      "lookups": [
+        "calendar.list_events"
+      ]
+    },
+    "chat_ott.call": {
+      "calls": 4,
+      "looked_up": 2,
+      "rate": 0.5,
+      "lookups": [
+        "chat_ott.list_chats"
+      ]
+    },
+    "chat_ott.send_location": {
+      "calls": 3,
+      "looked_up": 2,
+      "rate": 0.667,
+      "lookups": [
+        "chat_ott.list_chats"
+      ]
+    },
+    "chat_ott.send_message": {
+      "calls": 64,
+      "looked_up": 50,
+      "rate": 0.781,
+      "lookups": [
+        "chat_ott.list_chats"
+      ]
+    },
+    "contacts.update": {
+      "calls": 8,
+      "looked_up": 4,
+      "rate": 0.5,
+      "lookups": [
+        "contacts.search"
+      ]
+    },
+    "door_lock.grant_guest_code": {
+      "calls": 8,
+      "looked_up": 4,
+      "rate": 0.5,
+      "lookups": [
+        "door_lock.list_locks"
+      ]
+    },
+    "door_lock.set_lock": {
+      "calls": 25,
+      "looked_up": 19,
+      "rate": 0.76,
+      "lookups": [
+        "door_lock.list_locks"
+      ]
+    },
+    "email.archive": {
+      "calls": 5,
+      "looked_up": 3,
+      "rate": 0.6,
+      "lookups": [
+        "email.list"
+      ]
+    },
+    "email.reply": {
+      "calls": 3,
+      "looked_up": 1,
+      "rate": 0.333,
+      "lookups": [
+        "email.list"
+      ]
+    },
+    "ewallet.transfer": {
+      "calls": 29,
+      "looked_up": 0,
+      "rate": 0.0,
+      "lookups": []
+    },
+    "flights.book": {
+      "calls": 17,
+      "looked_up": 6,
+      "rate": 0.353,
+      "lookups": []
+    },
+    "flights.cancel": {
+      "calls": 3,
+      "looked_up": 0,
+      "rate": 0.0,
+      "lookups": []
+    },
+    "flights.check_in": {
+      "calls": 6,
+      "looked_up": 3,
+      "rate": 0.5,
+      "lookups": [
+        "flights.my_bookings"
+      ]
+    },
+    "food_delivery.cancel_order": {
+      "calls": 5,
+      "looked_up": 2,
+      "rate": 0.4,
+      "lookups": [
+        "food_delivery.order_history"
+      ]
+    },
+    "food_delivery.place_order": {
+      "calls": 22,
+      "looked_up": 19,
+      "rate": 0.864,
+      "lookups": [
+        "food_delivery.list_restaurants"
+      ]
+    },
+    "home_automation.create_rule": {
+      "calls": 17,
+      "looked_up": 0,
+      "rate": 0.0,
+      "lookups": []
+    },
+    "home_automation.delete_rule": {
+      "calls": 15,
+      "looked_up": 10,
+      "rate": 0.667,
+      "lookups": [
+        "home_automation.list_rules"
+      ]
+    },
+    "home_security.acknowledge_alert": {
+      "calls": 13,
+      "looked_up": 5,
+      "rate": 0.385,
+      "lookups": [
+        "home_security.list_alerts"
+      ]
+    },
+    "household_chores.assign": {
+      "calls": 28,
+      "looked_up": 21,
+      "rate": 0.75,
+      "lookups": [
+        "household_chores.list_chores"
+      ]
+    },
+    "learning.enroll": {
+      "calls": 11,
+      "looked_up": 5,
+      "rate": 0.455,
+      "lookups": [
+        "learning.list_courses"
+      ]
+    },
+    "learning.log_progress": {
+      "calls": 10,
+      "looked_up": 9,
+      "rate": 0.9,
+      "lookups": [
+        "learning.list_courses"
+      ]
+    },
+    "learning.schedule_lesson": {
+      "calls": 8,
+      "looked_up": 4,
+      "rate": 0.5,
+      "lookups": [
+        "learning.list_courses"
+      ]
+    },
+    "library.reserve": {
+      "calls": 18,
+      "looked_up": 10,
+      "rate": 0.556,
+      "lookups": [
+        "library.search"
+      ]
+    },
+    "maps.save_place": {
+      "calls": 9,
+      "looked_up": 5,
+      "rate": 0.556,
+      "lookups": []
+    },
+    "medication.log_taken": {
+      "calls": 9,
+      "looked_up": 5,
+      "rate": 0.556,
+      "lookups": [
+        "medication.list"
+      ]
+    },
+    "medication.remove": {
+      "calls": 5,
+      "looked_up": 3,
+      "rate": 0.6,
+      "lookups": [
+        "medication.list"
+      ]
+    },
+    "music.add_to_playlist": {
+      "calls": 6,
+      "looked_up": 4,
+      "rate": 0.667,
+      "lookups": [
+        "music.list_tracks"
+      ]
+    },
+    "music.play": {
+      "calls": 12,
+      "looked_up": 7,
+      "rate": 0.583,
+      "lookups": [
+        "music.list_tracks"
+      ]
+    },
+    "news.save": {
+      "calls": 13,
+      "looked_up": 9,
+      "rate": 0.692,
+      "lookups": []
+    },
+    "notes.append": {
+      "calls": 6,
+      "looked_up": 3,
+      "rate": 0.5,
+      "lookups": [
+        "notes.list"
+      ]
+    },
+    "phone.call": {
+      "calls": 30,
+      "looked_up": 0,
+      "rate": 0.0,
+      "lookups": []
+    },
+    "podcast_radio.play": {
+      "calls": 3,
+      "looked_up": 3,
+      "rate": 1.0,
+      "lookups": []
+    },
+    "podcast_radio.queue": {
+      "calls": 10,
+      "looked_up": 6,
+      "rate": 0.6,
+      "lookups": []
+    },
+    "podcast_radio.subscribe": {
+      "calls": 3,
+      "looked_up": 2,
+      "rate": 0.667,
+      "lookups": []
+    },
+    "reminders.complete": {
+      "calls": 4,
+      "looked_up": 2,
+      "rate": 0.5,
+      "lookups": [
+        "reminders.list"
+      ]
+    },
+    "reminders.delete": {
+      "calls": 2,
+      "looked_up": 1,
+      "rate": 0.5,
+      "lookups": [
+        "reminders.list"
+      ]
+    },
+    "ride_hailing.cancel": {
+      "calls": 8,
+      "looked_up": 2,
+      "rate": 0.25,
+      "lookups": [
+        "ride_hailing.get_ride"
+      ]
+    },
+    "shopping_list.check": {
+      "calls": 5,
+      "looked_up": 4,
+      "rate": 0.8,
+      "lookups": [
+        "shopping_list.get"
+      ]
+    },
+    "shopping_list.remove": {
+      "calls": 5,
+      "looked_up": 3,
+      "rate": 0.6,
+      "lookups": [
+        "shopping_list.get"
+      ]
+    },
+    "smart_home.climate_set": {
+      "calls": 34,
+      "looked_up": 31,
+      "rate": 0.912,
+      "lookups": [
+        "smart_home.get_status"
+      ]
+    },
+    "smart_home.fan_set": {
+      "calls": 7,
+      "looked_up": 4,
+      "rate": 0.571,
+      "lookups": [
+        "smart_home.get_status"
+      ]
+    },
+    "smart_home.light_set": {
+      "calls": 111,
+      "looked_up": 98,
+      "rate": 0.883,
+      "lookups": [
+        "smart_home.get_status"
+      ]
+    },
+    "smart_home.scene_run": {
+      "calls": 1,
+      "looked_up": 0,
+      "rate": 0.0,
+      "lookups": []
+    },
+    "smart_home.switch_set": {
+      "calls": 3,
+      "looked_up": 2,
+      "rate": 0.667,
+      "lookups": [
+        "smart_home.get_status"
+      ]
+    },
+    "sms.send": {
+      "calls": 67,
+      "looked_up": 1,
+      "rate": 0.015,
+      "lookups": [
+        "sms.read_recent"
+      ]
+    },
+    "subscriptions.cancel": {
+      "calls": 20,
+      "looked_up": 11,
+      "rate": 0.55,
+      "lookups": [
+        "subscriptions.list"
+      ]
+    },
+    "tasks.complete": {
+      "calls": 14,
+      "looked_up": 9,
+      "rate": 0.643,
+      "lookups": [
+        "tasks.list"
+      ]
+    },
+    "tv.record": {
+      "calls": 6,
+      "looked_up": 3,
+      "rate": 0.5,
+      "lookups": [
+        "tv.guide"
+      ]
+    },
+    "video_meeting.join": {
+      "calls": 10,
+      "looked_up": 4,
+      "rate": 0.4,
+      "lookups": [
+        "video_meeting.list_meetings"
+      ]
+    }
+  }
+}

@@ -12,11 +12,13 @@ from pathlib import Path
 
 from .argument_policy import ArgumentPolicy
 from .clarification_policy import ClarificationPolicy
+from .exclusion_check import MODES as EXCLUSION_MODES
 from .guards import GUARD_MODES
 
 SCHEMA = "lifemate-agent-release-v1"
 FLAGS = ("number_hints", "date_hints", "contact_canonical", "contact_recovery", "ask_when_ambiguous")
-KEYS = {"schema", "note", "guard_mode", "demonstrations", "argument_policy", "clarification_policy", *FLAGS}
+KEYS = {"schema", "note", "guard_mode", "demonstrations", "argument_policy", "clarification_policy", "exclusion_check",
+        *FLAGS}
 
 
 def _sha(path: Path) -> str:
@@ -34,12 +36,16 @@ class AgentSettings:
     contact_canonical: bool = False
     contact_recovery: bool = False
     ask_when_ambiguous: bool = False
+    exclusion_check: str = "off"        # off | audit | block (plans/agent/Q6_EXCLUSION_CHECK.md)
     provenance: dict = field(default_factory=dict)
 
     def run_options(self) -> dict:
         """Keyword arguments for ``run_sample`` (demonstrations are loaded by the caller)."""
-        return {"argument_policy": self.argument_policy, "clarification_policy": self.clarification_policy,
-                **{name: getattr(self, name) for name in FLAGS}}
+        options = {"argument_policy": self.argument_policy, "clarification_policy": self.clarification_policy,
+                   **{name: getattr(self, name) for name in FLAGS}}
+        if self.exclusion_check != "off":                # absent when off: the measured release passes exactly its old options
+            options["exclusion_check"] = self.exclusion_check
+        return options
 
 
 def load_agent_settings(path, root) -> AgentSettings:
@@ -56,6 +62,9 @@ def load_agent_settings(path, root) -> AgentSettings:
     for name in FLAGS:
         if not isinstance(document.get(name, False), bool):
             raise ValueError(f"{path}: {name} must be true or false")
+    exclusion_check = document.get("exclusion_check", "off")
+    if exclusion_check not in EXCLUSION_MODES:
+        raise ValueError(f"{path}: exclusion_check must be one of {EXCLUSION_MODES}")
     files = {key: root / document[key] for key in ("demonstrations", "argument_policy", "clarification_policy")
              if document.get(key)}
     for key, file in files.items():
@@ -69,5 +78,6 @@ def load_agent_settings(path, root) -> AgentSettings:
         argument_policy=ArgumentPolicy.load(files["argument_policy"]) if "argument_policy" in files else None,
         clarification_policy=(ClarificationPolicy.load(files["clarification_policy"])
                               if "clarification_policy" in files else None),
+        exclusion_check=exclusion_check,
         provenance=provenance,
         **{name: document.get(name, False) for name in FLAGS})

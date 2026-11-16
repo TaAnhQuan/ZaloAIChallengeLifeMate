@@ -17,6 +17,9 @@ import time
 
 from .inputs import build_request, build_train_diagnostic_request
 from .argument_policy import ArgumentPolicy
+from .free_text_policy import FreeTextPolicy
+from .id_selection import IdCues, IdLookupPolicy, MODES as ID_MODES
+from .exclusion_check import MODES as EXCLUSION_MODES
 from .clarification_policy import ClarificationPolicy
 from .runner import Limits, run_sample
 from .guards import GUARD_MODES
@@ -127,10 +130,24 @@ def main(argv=None):
     kernels.add_argument("--kernel-profile", type=Path)
     kernels.add_argument("--kernel-warmup", action="store_true",
                          help="pin the linear-attention kernels after a neutral warm-up on this GPU (release behaviour)")
+    parser.add_argument("--prefix-cache", action="store_true",
+                        help="reuse the prompt's KV cache across the turns of a sample (speed only; default off)")
     parser.add_argument("--precision", choices=("nf4", "bf16"), default="nf4",
                         help="LLM weights: nf4 (default, 4-bit) or bf16 (unquantized; needs a >= 16 GB GPU)")
     parser.add_argument("--argument-policy", type=Path)
     parser.add_argument("--clarification-policy", type=Path)
+    parser.add_argument("--free-text-policy", type=Path,
+                        help="default off: strip leading command stems from short free-text arguments (configs/free_text_policy_v1.json)")
+    parser.add_argument("--id-cues", type=Path,
+                        help="ID-row ranker gate and lexicon (configs/id_selection_v1.json); needed by --id-candidates and --id-consistency")
+    parser.add_argument("--id-candidates", action="store_true",
+                        help="default off: after a list lookup, hint which rows match the request (Q4)")
+    parser.add_argument("--id-lookup-policy", type=Path,
+                        help="default off: tell the model to list before writing for tools gold always looks up first (configs/id_lookup_policy_v1.json)")
+    parser.add_argument("--id-consistency", choices=ID_MODES, default="off",
+                        help="default off: audit or give feedback when the chosen ID row matches the request worse than another row")
+    parser.add_argument("--exclusion-check", choices=EXCLUSION_MODES, default="off",
+                        help="default off: audit or block writes the request excluded (bills over a limit, rooms with AC on, negated devices) (Q6)")
     parser.add_argument("--contact-canonical", action="store_true",
                         help="default off: capitalise contact queries and re-search with the stored name")
     parser.add_argument("--date-hints", action="store_true",
@@ -231,6 +248,11 @@ def main(argv=None):
     backend = select_backend(args)
     argument_policy = ArgumentPolicy.load(args.argument_policy) if args.argument_policy else None
     clarification_policy = ClarificationPolicy.load(args.clarification_policy) if args.clarification_policy else None
+    free_text_policy = FreeTextPolicy.load(args.free_text_policy) if args.free_text_policy else None
+    id_cues = IdCues.load(args.id_cues) if args.id_cues else None
+    id_lookup_policy = IdLookupPolicy.load(args.id_lookup_policy) if args.id_lookup_policy else None
+    if (args.id_candidates or args.id_consistency != "off") and id_cues is None:
+        parser.error("--id-candidates and --id-consistency need --id-cues")
     initial_prompt_tokens = {}
     for sid, request in requests.items():
         messages = build_messages(request, args.protocol, demonstrations=demonstrations, number_hints=args.number_hints,
@@ -256,9 +278,14 @@ def main(argv=None):
                   "protocol": args.protocol,
                   "guard_mode": args.guard_mode,
                   "kernel_profile_sha256": sha(args.kernel_profile) if args.kernel_profile else None,
-                  "kernel_warmup": args.kernel_warmup,
+                  "kernel_warmup": args.kernel_warmup, "prefix_cache": args.prefix_cache,
                   "argument_policy_sha256": sha(args.argument_policy) if args.argument_policy else None,
                   "clarification_policy_sha256": sha(args.clarification_policy) if args.clarification_policy else None,
+                  "free_text_policy_sha256": sha(args.free_text_policy) if args.free_text_policy else None,
+                  "id_cues_sha256": sha(args.id_cues) if args.id_cues else None,
+                  "id_lookup_policy_sha256": sha(args.id_lookup_policy) if args.id_lookup_policy else None,
+                  "id_candidates": args.id_candidates, "id_consistency": args.id_consistency,
+                  "exclusion_check": args.exclusion_check,
                   "initial_prompt_tokens": initial_prompt_tokens,
                   "demonstrations": ({"sha256": sha(args.demonstrations),
                                       "source_ids": list(demonstrations.source_ids)}
@@ -269,7 +296,7 @@ def main(argv=None):
                   "scope": suite.get("scope", "frozen train validation; local diagnostics"), "metric": "strict diagnostics, not official fuzzy F1",
                   "timing": "prebuilt text; excludes ASR and model load; controller/generation/tools included"}
     provenance["source_sha256"] = {name: sha(Path(__file__).parent / name)
-                                    for name in ("backend.py", "backend_select.py", "benchmark.py", "runner.py", "inputs.py", "actions.py", "prompts.py", "constraints.py", "guards.py", "demonstrations.py", "demo_retrieval.py", "argument_policy.py", "clarification_policy.py", "contact_resolution.py", "date_hints.py", "kernel_profile.py")}
+                                    for name in ("backend.py", "backend_select.py", "benchmark.py", "runner.py", "inputs.py", "actions.py", "prompts.py", "constraints.py", "guards.py", "demonstrations.py", "demo_retrieval.py", "argument_policy.py", "free_text_policy.py", "id_selection.py", "exclusion_check.py", "clarification_policy.py", "contact_resolution.py", "date_hints.py", "kernel_profile.py")}
     (output / "manifest.json").write_text(json.dumps(provenance, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     rows = []
     for i, sid in enumerate(ids, 1):
@@ -288,6 +315,9 @@ def main(argv=None):
                             guard_mode=args.guard_mode, demonstrations=demonstrations,
                             release=backend.is_production, number_hints=args.number_hints,
                             argument_policy=argument_policy, clarification_policy=clarification_policy,
+                            free_text_policy=free_text_policy, id_cues=id_cues,
+                            id_candidates=args.id_candidates, id_lookup_policy=id_lookup_policy,
+                            id_consistency=args.id_consistency, exclusion_check=args.exclusion_check,
                             contact_canonical=args.contact_canonical, contact_recovery=args.contact_recovery,
                             date_hints=args.date_hints, ask_when_ambiguous=args.ask_when_ambiguous)
         metrics = strict_metrics(result.submission, indexed[sid]["label"]["tool_calls"], hashes[sid])

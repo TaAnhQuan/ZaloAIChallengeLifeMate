@@ -1,0 +1,647 @@
+{
+  "version": 1,
+  "purpose": "ID-row ranker gate and category lexicon, learned from training-pool gold only",
+  "rule": {
+    "folds": 5,
+    "min_hinted": 5,
+    "check_min_precision": 0.9,
+    "hint_min_precision": 0.9,
+    "lexicon_min_lift": 0.3,
+    "max_false_alarm_rate": 0.05,
+    "lexicon_min_support": 8,
+    "lexicon_min_precision": 0.9
+  },
+  "provenance": {
+    "dataset_sha256": "24c42c79fbe8db932fe9817d041c0d0ca422ac8177b413cc1be0cda1fd8941a8",
+    "catalog_sha256": "a994984bb580d7e0d60166641858901d428549682ba3614dbf9269037a33cce0",
+    "pool_sha256": "cfa83d44c6e857227006a050ac9f22b86e8a77b00f294d5bc38f6a4c888b64c2",
+    "pool_size": 1310,
+    "cases": 508
+  },
+  "cross_fit_enabled_total": {
+    "cases": 217,
+    "hinted": 124,
+    "right": 118,
+    "false_alarm": 4,
+    "coverage": 0.571,
+    "precision": 0.952
+  },
+  "tools": {
+    "appliances.start_cycle": {
+      "cases": 11,
+      "hinted": 11,
+      "right": 10,
+      "false_alarms": 0,
+      "precision": 0.909,
+      "hint": true,
+      "check": true
+    },
+    "bill_payment.pay": {
+      "cases": 82,
+      "hinted": 25,
+      "right": 23,
+      "false_alarms": 2,
+      "precision": 0.92,
+      "hint": true,
+      "check": true
+    },
+    "calendar.cancel_event": {
+      "cases": 16,
+      "hinted": 15,
+      "right": 15,
+      "false_alarms": 0,
+      "precision": 1.0,
+      "hint": true,
+      "check": true
+    },
+    "calendar.update_event": {
+      "cases": 28,
+      "hinted": 28,
+      "right": 27,
+      "false_alarms": 0,
+      "precision": 0.964,
+      "hint": true,
+      "check": true
+    },
+    "chat_ott.send_message": {
+      "cases": 50,
+      "hinted": 30,
+      "right": 28,
+      "false_alarms": 2,
+      "precision": 0.933,
+      "hint": true,
+      "check": true
+    },
+    "door_lock.set_lock": {
+      "cases": 19,
+      "hinted": 8,
+      "right": 8,
+      "false_alarms": 0,
+      "precision": 1.0,
+      "hint": true,
+      "check": true
+    },
+    "subscriptions.cancel": {
+      "cases": 11,
+      "hinted": 7,
+      "right": 7,
+      "false_alarms": 0,
+      "precision": 1.0,
+      "hint": true,
+      "check": true
+    }
+  },
+  "excluded_tools": {
+    "alarm.delete": {
+      "cases": 2,
+      "hinted": 0,
+      "right": 0,
+      "false_alarms": 0,
+      "precision": null,
+      "hint": false,
+      "check": false
+    },
+    "alarm.update": {
+      "cases": 2,
+      "hinted": 2,
+      "right": 2,
+      "false_alarms": 0,
+      "precision": 1.0,
+      "hint": false,
+      "check": false
+    },
+    "appliances.stop": {
+      "cases": 2,
+      "hinted": 2,
+      "right": 2,
+      "false_alarms": 0,
+      "precision": 1.0,
+      "hint": false,
+      "check": false
+    },
+    "banking.open_savings": {
+      "cases": 2,
+      "hinted": 1,
+      "right": 1,
+      "false_alarms": 0,
+      "precision": 1.0,
+      "hint": false,
+      "check": false
+    },
+    "banking.transfer": {
+      "cases": 1,
+      "hinted": 1,
+      "right": 1,
+      "false_alarms": 0,
+      "precision": 1.0,
+      "hint": false,
+      "check": false
+    },
+    "bike_rental.reserve": {
+      "cases": 12,
+      "hinted": 7,
+      "right": 6,
+      "false_alarms": 1,
+      "precision": 0.857,
+      "hint": false,
+      "check": false
+    },
+    "chat_ott.call": {
+      "cases": 2,
+      "hinted": 1,
+      "right": 1,
+      "false_alarms": 0,
+      "precision": 1.0,
+      "hint": false,
+      "check": false
+    },
+    "chat_ott.send_location": {
+      "cases": 2,
+      "hinted": 2,
+      "right": 2,
+      "false_alarms": 0,
+      "precision": 1.0,
+      "hint": false,
+      "check": false
+    },
+    "contacts.update": {
+      "cases": 1,
+      "hinted": 1,
+      "right": 1,
+      "false_alarms": 0,
+      "precision": 1.0,
+      "hint": false,
+      "check": false
+    },
+    "door_lock.grant_guest_code": {
+      "cases": 4,
+      "hinted": 4,
+      "right": 4,
+      "false_alarms": 0,
+      "precision": 1.0,
+      "hint": false,
+      "check": false
+    },
+    "email.archive": {
+      "cases": 3,
+      "hinted": 2,
+      "right": 2,
+      "false_alarms": 0,
+      "precision": 1.0,
+      "hint": false,
+      "check": false
+    },
+    "email.reply": {
+      "cases": 1,
+      "hinted": 1,
+      "right": 1,
+      "false_alarms": 0,
+      "precision": 1.0,
+      "hint": false,
+      "check": false
+    },
+    "flights.book": {
+      "cases": 6,
+      "hinted": 3,
+      "right": 1,
+      "false_alarms": 2,
+      "precision": 0.333,
+      "hint": false,
+      "check": false
+    },
+    "flights.check_in": {
+      "cases": 2,
+      "hinted": 0,
+      "right": 0,
+      "false_alarms": 0,
+      "precision": null,
+      "hint": false,
+      "check": false
+    },
+    "food_delivery.cancel_order": {
+      "cases": 2,
+      "hinted": 0,
+      "right": 0,
+      "false_alarms": 0,
+      "precision": null,
+      "hint": false,
+      "check": false
+    },
+    "home_automation.delete_rule": {
+      "cases": 10,
+      "hinted": 7,
+      "right": 5,
+      "false_alarms": 0,
+      "precision": 0.714,
+      "hint": false,
+      "check": false
+    },
+    "home_security.acknowledge_alert": {
+      "cases": 5,
+      "hinted": 4,
+      "right": 2,
+      "false_alarms": 2,
+      "precision": 0.5,
+      "hint": false,
+      "check": false
+    },
+    "household_chores.assign": {
+      "cases": 21,
+      "hinted": 20,
+      "right": 15,
+      "false_alarms": 3,
+      "precision": 0.75,
+      "hint": false,
+      "check": false
+    },
+    "learning.enroll": {
+      "cases": 5,
+      "hinted": 5,
+      "right": 4,
+      "false_alarms": 1,
+      "precision": 0.8,
+      "hint": false,
+      "check": false
+    },
+    "learning.log_progress": {
+      "cases": 9,
+      "hinted": 9,
+      "right": 6,
+      "false_alarms": 1,
+      "precision": 0.667,
+      "hint": false,
+      "check": false
+    },
+    "learning.schedule_lesson": {
+      "cases": 4,
+      "hinted": 4,
+      "right": 3,
+      "false_alarms": 0,
+      "precision": 0.75,
+      "hint": false,
+      "check": false
+    },
+    "library.reserve": {
+      "cases": 6,
+      "hinted": 5,
+      "right": 3,
+      "false_alarms": 2,
+      "precision": 0.6,
+      "hint": false,
+      "check": false
+    },
+    "maps.save_place": {
+      "cases": 2,
+      "hinted": 1,
+      "right": 0,
+      "false_alarms": 1,
+      "precision": 0.0,
+      "hint": false,
+      "check": false
+    },
+    "medication.log_taken": {
+      "cases": 5,
+      "hinted": 4,
+      "right": 4,
+      "false_alarms": 0,
+      "precision": 1.0,
+      "hint": false,
+      "check": false
+    },
+    "medication.remove": {
+      "cases": 3,
+      "hinted": 3,
+      "right": 1,
+      "false_alarms": 2,
+      "precision": 0.333,
+      "hint": false,
+      "check": false
+    },
+    "news.save": {
+      "cases": 7,
+      "hinted": 6,
+      "right": 5,
+      "false_alarms": 1,
+      "precision": 0.833,
+      "hint": false,
+      "check": false
+    },
+    "notes.append": {
+      "cases": 3,
+      "hinted": 3,
+      "right": 3,
+      "false_alarms": 0,
+      "precision": 1.0,
+      "hint": false,
+      "check": false
+    },
+    "podcast_radio.play": {
+      "cases": 3,
+      "hinted": 0,
+      "right": 0,
+      "false_alarms": 0,
+      "precision": null,
+      "hint": false,
+      "check": false
+    },
+    "podcast_radio.queue": {
+      "cases": 5,
+      "hinted": 4,
+      "right": 4,
+      "false_alarms": 0,
+      "precision": 1.0,
+      "hint": false,
+      "check": false
+    },
+    "reminders.complete": {
+      "cases": 2,
+      "hinted": 2,
+      "right": 1,
+      "false_alarms": 0,
+      "precision": 0.5,
+      "hint": false,
+      "check": false
+    },
+    "reminders.delete": {
+      "cases": 1,
+      "hinted": 1,
+      "right": 0,
+      "false_alarms": 1,
+      "precision": 0.0,
+      "hint": false,
+      "check": false
+    },
+    "shopping_list.check": {
+      "cases": 4,
+      "hinted": 4,
+      "right": 4,
+      "false_alarms": 0,
+      "precision": 1.0,
+      "hint": false,
+      "check": false
+    },
+    "shopping_list.remove": {
+      "cases": 3,
+      "hinted": 3,
+      "right": 2,
+      "false_alarms": 0,
+      "precision": 0.667,
+      "hint": false,
+      "check": false
+    },
+    "smart_home.climate_set": {
+      "cases": 31,
+      "hinted": 19,
+      "right": 17,
+      "false_alarms": 2,
+      "precision": 0.895,
+      "hint": false,
+      "check": false
+    },
+    "smart_home.fan_set": {
+      "cases": 4,
+      "hinted": 4,
+      "right": 3,
+      "false_alarms": 1,
+      "precision": 0.75,
+      "hint": false,
+      "check": false
+    },
+    "smart_home.light_set": {
+      "cases": 97,
+      "hinted": 45,
+      "right": 40,
+      "false_alarms": 4,
+      "precision": 0.889,
+      "hint": false,
+      "check": false
+    },
+    "smart_home.switch_set": {
+      "cases": 1,
+      "hinted": 1,
+      "right": 1,
+      "false_alarms": 0,
+      "precision": 1.0,
+      "hint": false,
+      "check": false
+    },
+    "tasks.complete": {
+      "cases": 9,
+      "hinted": 5,
+      "right": 4,
+      "false_alarms": 1,
+      "precision": 0.8,
+      "hint": false,
+      "check": false
+    },
+    "tv.record": {
+      "cases": 3,
+      "hinted": 1,
+      "right": 0,
+      "false_alarms": 1,
+      "precision": 0.0,
+      "hint": false,
+      "check": false
+    },
+    "video_meeting.join": {
+      "cases": 4,
+      "hinted": 3,
+      "right": 3,
+      "false_alarms": 0,
+      "precision": 1.0,
+      "hint": false,
+      "check": false
+    }
+  },
+  "lexicon": [
+    {
+      "app": "bill_payment",
+      "field": "provider",
+      "value": "EVN",
+      "words": [
+        "tien dien"
+      ],
+      "support": [
+        [
+          12,
+          12
+        ]
+      ]
+    },
+    {
+      "app": "bill_payment",
+      "field": "provider",
+      "value": "Vitech Telecom",
+      "words": [
+        "mang",
+        "tien mang",
+        "vi dien",
+        "dien tu",
+        "mang bang"
+      ],
+      "support": [
+        [
+          13,
+          12
+        ],
+        [
+          13,
+          12
+        ],
+        [
+          11,
+          10
+        ],
+        [
+          11,
+          10
+        ],
+        [
+          10,
+          10
+        ]
+      ]
+    },
+    {
+      "app": "bill_payment",
+      "field": "type",
+      "value": "electricity",
+      "words": [
+        "tien dien"
+      ],
+      "support": [
+        [
+          14,
+          14
+        ]
+      ]
+    },
+    {
+      "app": "bill_payment",
+      "field": "type",
+      "value": "internet",
+      "words": [
+        "mang",
+        "tien mang",
+        "vi dien",
+        "dien tu",
+        "mang bang"
+      ],
+      "support": [
+        [
+          13,
+          12
+        ],
+        [
+          13,
+          12
+        ],
+        [
+          11,
+          10
+        ],
+        [
+          11,
+          10
+        ],
+        [
+          10,
+          10
+        ]
+      ]
+    },
+    {
+      "app": "smart_home",
+      "field": "power",
+      "value": "on",
+      "words": [
+        "nhan",
+        "hoa thi",
+        "tren",
+        "sms",
+        "nhan sms",
+        "sms cho",
+        "gui"
+      ],
+      "support": [
+        [
+          19,
+          19
+        ],
+        [
+          18,
+          18
+        ],
+        [
+          11,
+          10
+        ],
+        [
+          9,
+          9
+        ],
+        [
+          9,
+          9
+        ],
+        [
+          9,
+          9
+        ],
+        [
+          8,
+          8
+        ]
+      ]
+    },
+    {
+      "app": "smart_home",
+      "field": "room",
+      "value": "phòng khách",
+      "words": [
+        "khach",
+        "phong khach",
+        "tram",
+        "phan tram",
+        "phan",
+        "dung",
+        "bat den",
+        "dung bat"
+      ],
+      "support": [
+        [
+          40,
+          40
+        ],
+        [
+          40,
+          40
+        ],
+        [
+          38,
+          37
+        ],
+        [
+          37,
+          37
+        ],
+        [
+          37,
+          37
+        ],
+        [
+          27,
+          25
+        ],
+        [
+          25,
+          25
+        ],
+        [
+          22,
+          22
+        ]
+      ]
+    }
+  ]
+}

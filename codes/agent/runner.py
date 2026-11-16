@@ -15,6 +15,8 @@ from .argument_policy import required_keys
 from .contact_resolution import SEARCH, canonical_arguments, followup_arguments, needs_recovery, pick_contact
 from .inputs import AgentRequest
 from .guards import ActionGuard, GUARD_MODES
+from .id_selection import IdSelector
+from .exclusion_check import ExclusionChecker
 from .prompts import build_messages, feedback_message, tool_message
 
 
@@ -57,7 +59,9 @@ def run_sample(sample_id: str, request: AgentRequest, *, env_factory, backend,
                argument_policy=None, clarification_policy=None,
                number_hints: bool = False, contact_canonical: bool = False,
                contact_recovery: bool = False, date_hints: bool = False,
-               ask_when_ambiguous: bool = False) -> ExecutionResult:
+               ask_when_ambiguous: bool = False, free_text_policy=None, id_cues=None,
+               id_candidates: bool = False, id_lookup_policy=None, id_consistency: str = "off",
+               exclusion_check: str = "off") -> ExecutionResult:
     """Call env_factory exactly once; export only that environment's actual state.
 
     env_factory is a zero-argument closure binding split/id/root. backend exposes
@@ -83,8 +87,14 @@ def run_sample(sample_id: str, request: AgentRequest, *, env_factory, backend,
                               date_hints=date_hints, ask_when_ambiguous=ask_when_ambiguous)
     if hasattr(demonstrations, "select"):
         trace.append({"event": "demonstrations", "source_ids": list(demonstrations.select(request).source_ids)})
+    if hasattr(backend, "begin_sample"):                 # prefix-cache backends: the initial messages are the shared prefix
+        backend.begin_sample(len(messages))
     allowed = {tool["name"] for tool in request.tools}
     guard = ActionGuard(request) if guard_mode != "off" else None
+    selector = (IdSelector(request, cues=id_cues, candidates=id_candidates, lookup_policy=id_lookup_policy,
+                           consistency=id_consistency)
+                if id_candidates or id_lookup_policy is not None or id_consistency != "off" else None)
+    excluder = ExclusionChecker(request, mode=exclusion_check) if exclusion_check != "off" else None
     kinds = {tool.get("name"): tool.get("kind") for tool in request.tools}
     clarify = clarification_policy.session(request.request_text) if clarification_policy is not None else None
     try:
@@ -119,14 +129,28 @@ def run_sample(sample_id: str, request: AgentRequest, *, env_factory, backend,
                 break
             if argument_policy is not None and action.name in allowed:
                 reduced, dropped = argument_policy.apply(action.name, action.arguments,
-                                                         required_keys(request.tools, action.name))
+                                                         required_keys(request.tools, action.name),
+                                                         request.request_text)
+                rules = argument_policy.fired(action.name, request.request_text)   # request-conditional rules (v2 files)
                 if dropped:
                     # Keep the model's own action when the reduced one is not schema-valid.
                     applied = env.validate(action.name, _copy(reduced)).get("ok") is True
                     trace.append({"event": "argument_policy", "name": action.name,
-                                  "dropped": dropped, "applied": applied})
+                                  "dropped": dropped, "applied": applied, **({"rules": rules} if rules else {})})
                     if applied:
                         action = CallAction(action.name, reduced)
+                elif rules:
+                    trace.append({"event": "argument_policy", "name": action.name, "dropped": [], "applied": False,
+                                  "rules": rules})
+            if free_text_policy is not None and action.name in allowed:
+                stripped, changed = free_text_policy.apply(action.name, action.arguments)
+                if changed:
+                    # Same rule as the argument policy: keep the model's action when the edited one is not schema-valid.
+                    applied = env.validate(action.name, _copy(stripped)).get("ok") is True
+                    trace.append({"event": "free_text_policy", "name": action.name, "changed": changed,
+                                  "from": _copy(action.arguments), "to": _copy(stripped), "applied": applied})
+                    if applied:
+                        action = CallAction(action.name, stripped)
             if clarify is not None and action.name in allowed and "sys.ask_missing_info" in allowed:
                 ask = clarify.check(action.name, action.arguments, kinds.get(action.name))
                 if ask is not None and env.validate("sys.ask_missing_info", _copy(ask)).get("ok") is True:
@@ -146,6 +170,29 @@ def run_sample(sample_id: str, request: AgentRequest, *, env_factory, backend,
                 if not decision["ok"] and guard_mode == "enforce":
                     messages.append(feedback_message(decision, protocol))
                     continue
+            if selector is not None:
+                lookups = selector.needs_lookup(action.name)
+                if lookups:
+                    # ID writes the pool always precedes with a list lookup: tell the model which read to call first.
+                    feedback = {"error": "lookup_required", "tool": action.name, "lookup_tools": lookups,
+                                "message": "Call one of lookup_tools first and take the ID from its result."}
+                    trace.append({"event": "id_lookup", "name": action.name, "lookup_tools": lookups})
+                    messages.append(feedback_message(feedback, protocol))
+                    continue
+                finding = selector.check(action.name, action.arguments)
+                if finding is not None:
+                    trace.append({"event": "id_consistency", "mode": id_consistency, "name": action.name, **finding})
+                    if id_consistency == "feedback":
+                        messages.append(feedback_message(finding, protocol))
+                        continue
+            if excluder is not None:
+                finding = excluder.check(action.name, action.arguments)
+                if finding is not None:
+                    trace.append({"event": "exclusion_check", "mode": exclusion_check, "name": action.name,
+                                  "arguments": _copy(action.arguments), **finding})
+                    if exclusion_check == "block":
+                        messages.append(feedback_message(finding, protocol))
+                        continue
             if clock() >= deadline:
                 reason = "deadline"
                 break
@@ -162,6 +209,10 @@ def run_sample(sample_id: str, request: AgentRequest, *, env_factory, backend,
             trace.append({"event": "tool_result", "name": action.name, "result": _copy(result)})
             if guard is not None:
                 guard.observe(action.name, action.arguments, result)
+            if selector is not None:
+                selector.observe(action.name, action.arguments, result)
+            if excluder is not None:
+                excluder.observe(action.name, action.arguments, result)
             if clarify is not None:
                 clarify.observe(action.name, action.arguments, result)
             if clock() >= deadline:
@@ -180,6 +231,8 @@ def run_sample(sample_id: str, request: AgentRequest, *, env_factory, backend,
                     trace.append({"event": "tool_result", "name": SEARCH, "result": _copy(found)})
                     if guard is not None:
                         guard.observe(SEARCH, arguments, found)
+                    if selector is not None:
+                        selector.observe(SEARCH, arguments, found)
                     if clarify is not None and observe_clarify:
                         clarify.observe(SEARCH, arguments, found)
                     return found
@@ -202,7 +255,12 @@ def run_sample(sample_id: str, request: AgentRequest, *, env_factory, backend,
             if action.name == "sys.ask_missing_info":
                 reason = "clarification" if result.get("ok") is True else "clarification_rejected"
                 break
-            messages.append(tool_message(action.name, result, protocol))
+            message = tool_message(action.name, result, protocol)
+            hint = selector.hint(action.name, result) if selector is not None else None
+            if hint:
+                trace.append({"event": "id_hint", "name": action.name, "hint": hint})
+                message["content"] += "\n" + hint
+            messages.append(message)
     except TimeoutError as exc:
         reason = "deadline"
         error = {"type": type(exc).__name__, "message": str(exc)}

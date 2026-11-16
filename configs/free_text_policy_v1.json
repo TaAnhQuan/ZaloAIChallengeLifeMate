@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "purpose": "strip a leading command stem (nhắc/nhớ/thêm/tạo ...) from short free-text arguments; built from training-pool gold only",
+  "strip_command_stem": {
+    "reminders.create": ["content"],
+    "tasks.add": ["title"]
+  },
+  "provenance": {
+    "pool_size": 1310,
+    "gold_values_checked": 121,
+    "gold_values_starting_with_a_stem": 0,
+    "false_fixes_on_pool_gold": 0,
+    "note": "validation was used only to choose the failure class (free-text arguments), not to fit anything; see plans/agent/Q3_FREE_TEXT.md"
+  }
+}

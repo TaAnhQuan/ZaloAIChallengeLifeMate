@@ -1,0 +1,128 @@
+{
+  "version": 2,
+  "purpose": "v2 plus a 10% write-tool threshold and two request-conditional rules; built from training-pool gold only",
+  "rule": {
+    "write_max_rate": 0.1,
+    "read_max_rate": 0.3,
+    "min_calls": 10,
+    "min_rule_precision": 0.75,
+    "never_required_keys": true
+  },
+  "provenance": {
+    "base_policy": "configs\\argument_policy_v2.json",
+    "dataset_sha256": "24c42c79fbe8db932fe9817d041c0d0ca422ac8177b413cc1be0cda1fd8941a8",
+    "catalog_sha256": "a994984bb580d7e0d60166641858901d428549682ba3614dbf9269037a33cce0",
+    "pool_sha256": "cfa83d44c6e857227006a050ac9f22b86e8a77b00f294d5bc38f6a4c888b64c2",
+    "pool_size": 1310
+  },
+  "added_to_v2_drop": {
+    "ewallet.transfer": [
+      "note"
+    ]
+  },
+  "drop": {
+    "alarm.create": [
+      "label",
+      "repeat"
+    ],
+    "appliances.list": [
+      "type"
+    ],
+    "banking.transfer": [
+      "note"
+    ],
+    "bill_payment.list_bills": [
+      "type"
+    ],
+    "calendar.create_event": [
+      "attendees"
+    ],
+    "calendar.list_events": [
+      "date_from",
+      "date_to"
+    ],
+    "calendar.update_event": [
+      "location",
+      "title"
+    ],
+    "chat_ott.read_chat": [
+      "limit"
+    ],
+    "email.create_draft": [
+      "cc"
+    ],
+    "ewallet.transfer": [
+      "note",
+      "phone"
+    ],
+    "flights.book": [
+      "seat_class"
+    ],
+    "food_delivery.order_history": [
+      "limit"
+    ],
+    "food_delivery.place_order": [
+      "address",
+      "payment"
+    ],
+    "home_security.list_alerts": [
+      "since"
+    ],
+    "music.play": [
+      "device"
+    ],
+    "reminders.create": [
+      "repeat"
+    ],
+    "ride_hailing.book": [
+      "payment"
+    ],
+    "smart_home.get_status": [
+      "floor",
+      "room",
+      "type"
+    ],
+    "smart_home.light_set": [
+      "color"
+    ],
+    "sms.send": [
+      "phone_number"
+    ],
+    "tasks.add": [
+      "priority"
+    ],
+    "tasks.list": [
+      "status"
+    ],
+    "weather.get_current": [
+      "location"
+    ],
+    "weather.get_forecast": [
+      "location"
+    ]
+  },
+  "keep_if_request": {
+    "calendar.list_events": {
+      "keys": [
+        "date_from",
+        "date_to"
+      ],
+      "pattern": "(lịch gì|có lịch|xem lịch|coi lịch|kiểm tra lịch|check lịch|lịch của|lịch hôm|lịch (ngày|sáng|chiều|tối))"
+    }
+  },
+  "excluded_rules": [
+    "drop_if_request:contacts.search"
+  ],
+  "rule_evidence": {
+    "keep_if_request:calendar.list_events": {
+      "fires": 8,
+      "right": 7,
+      "precision": 0.875
+    },
+    "drop_if_request:contacts.search": {
+      "fires": 16,
+      "right": 13,
+      "precision": 0.812
+    }
+  }
+}

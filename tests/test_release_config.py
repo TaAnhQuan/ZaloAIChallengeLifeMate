@@ -38,10 +38,19 @@ class LoadTests(unittest.TestCase):
                                                   "number_hints": False, "date_hints": False, "contact_canonical": False,
                                                   "contact_recovery": False, "ask_when_ambiguous": False})
 
+    def test_exclusion_check_reaches_run_options_only_when_on(self):
+        for mode in ("audit", "block"):
+            settings = load_agent_settings(self.write({"schema": "lifemate-agent-release-v1", "exclusion_check": mode}), ROOT)
+            self.assertEqual(settings.run_options()["exclusion_check"], mode)
+        off = load_agent_settings(self.write({"schema": "lifemate-agent-release-v1", "exclusion_check": "off"}), ROOT)
+        self.assertNotIn("exclusion_check", off.run_options())
+        self.assertNotIn("exclusion_check", load_agent_settings(RELEASE, ROOT).run_options())
+
     def test_rejects_bad_documents(self):
         for document in ({"schema": "other"}, {"schema": "lifemate-agent-release-v1", "typo_flag": True},
                          {"schema": "lifemate-agent-release-v1", "number_hints": "yes"},
-                         {"schema": "lifemate-agent-release-v1", "guard_mode": "loud"}):
+                         {"schema": "lifemate-agent-release-v1", "guard_mode": "loud"},
+                         {"schema": "lifemate-agent-release-v1", "exclusion_check": "maybe"}):
             with self.assertRaises(ValueError, msg=document):
                 load_agent_settings(self.write(document), ROOT)
         with self.assertRaises(FileNotFoundError):

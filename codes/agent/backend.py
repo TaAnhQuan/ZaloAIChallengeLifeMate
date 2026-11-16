@@ -1,6 +1,7 @@
 """Local greedy Transformers backend for the paired Qwen development benchmark."""
 from __future__ import annotations
 
+import copy
 import os
 from importlib.metadata import version
 from pathlib import Path
@@ -21,13 +22,15 @@ class TransformersBackend:
 
     def __init__(self, model: str, *, offline: bool = True, context_limit: int = 16384,
                  constrain_json: bool = False, audit: bool = False, kernel_profile=None,
-                 precision: str = "nf4", kernel_warmup: bool = False):
+                 precision: str = "nf4", kernel_warmup: bool = False, prefix_cache: bool = False):
         if model not in MODELS:
             raise ValueError("unsupported benchmark model")
         if precision not in PRECISIONS:
             raise ValueError(f"precision must be one of {PRECISIONS}")
         if kernel_warmup and kernel_profile is not None:
             raise ValueError("use either a saved kernel profile or the kernel warm-up, not both")
+        if prefix_cache and audit:
+            raise ValueError("the prefix cache cannot be combined with the audit hooks")
         if not 256 < context_limit <= 16384:
             raise ValueError("context limit must be between 257 and 16384")
         os.environ.setdefault("HF_HOME", str(Path(__file__).resolve().parents[2] / ".runtime/huggingface"))
@@ -57,6 +60,11 @@ class TransformersBackend:
         self.context_limit = context_limit
         self.generations = []
         self.audit = audit
+        self.prefix_cache = prefix_cache
+        self._prefix = None             # (token ids, cache) of the current sample's initial messages
+        self._prefix_n = None           # number of initial messages, set by begin_sample()
+        self.prefix_stats = {"built": 0, "reused": 0, "fallback": 0}
+        self.device = "cuda:0"
         self.kernel_profile = None
         started = time.monotonic()
         self.tokenizer = AutoTokenizer.from_pretrained(self.model_id, revision=self.revision,
@@ -98,7 +106,7 @@ class TransformersBackend:
                            "disable_compile": True,
                            "enable_thinking": False, "context_limit": context_limit,
                            "cuda_alloc_conf": os.environ.get("PYTORCH_CUDA_ALLOC_CONF"),
-                           "constrain_json": constrain_json,
+                           "constrain_json": constrain_json, "prefix_cache": prefix_cache,
                            "model_eos_token_id": self.model.generation_config.eos_token_id,
                            "tokenizer_eos_token_id": self.tokenizer.eos_token_id,
                            "lm_format_enforcer": version("lm-format-enforcer") if constrain_json else None,
@@ -129,6 +137,55 @@ class TransformersBackend:
             self.kernel_profile = pin_from_warmup(self)
             self.provenance["kernel_profile"] = self.kernel_profile
 
+    def _sync(self) -> None:
+        self.torch.cuda.synchronize()
+
+    def begin_sample(self, n_initial_messages: int) -> None:
+        """Start a new conversation: the first `n_initial_messages` are fixed, later turns only append.
+
+        Drops any cache from the previous sample. A no-op unless the prefix cache is on.
+        """
+        self._prefix = None
+        self._prefix_n = n_initial_messages if self.prefix_cache else None
+
+    def _prefix_cache_for(self, messages, full_ids, allowed):
+        """Cache of the initial messages for this sample, or (None, 0, 0.0) to use the ordinary path.
+
+        The prefix is rendered without the generation prompt and must be an exact token prefix of the full prompt.
+        Any doubt falls back to the uncached path, which is the unchanged behaviour.
+        """
+        torch = self.torch
+        n = self._prefix_n
+        if n is None or not 0 < n <= len(messages):
+            return None, 0, 0.0
+        text = self.tokenizer.apply_chat_template(messages[:n], tokenize=False,
+                                                  add_generation_prompt=False, enable_thinking=False)
+        ids = self.tokenizer(text, return_tensors="pt", add_special_tokens=False)["input_ids"]
+        m = ids.shape[-1]
+        if m >= full_ids.shape[-1] or not torch.equal(ids[0], full_ids[0, :m].cpu()):
+            self.prefix_stats["fallback"] += 1
+            return None, 0, 0.0
+        key = tuple(ids[0].tolist())
+        seconds = 0.0
+        try:
+            if self._prefix is None or self._prefix[0] != key:
+                from torch.nn.attention import sdpa_kernel
+                started = time.monotonic()
+                with torch.inference_mode(), sdpa_kernel(allowed):
+                    out = self.model(input_ids=ids.to(self.device), use_cache=True, logits_to_keep=1)
+                self._sync()
+                self._prefix = (key, out.past_key_values)
+                seconds = time.monotonic() - started
+                self.prefix_stats["built"] += 1
+            else:
+                self.prefix_stats["reused"] += 1
+            cache = copy.deepcopy(self._prefix[1])
+        except Exception:
+            self._prefix = None
+            self.prefix_stats["fallback"] += 1
+            return None, 0, 0.0
+        return cache, m, seconds
+
     def generate(self, messages, *, max_new_tokens: int, deadline: float) -> str:
         from transformers import StoppingCriteria, StoppingCriteriaList
         from torch.nn.attention import sdpa_kernel, SDPBackend
@@ -153,11 +210,21 @@ class TransformersBackend:
         input_tokens = encoded["input_ids"].shape[-1]
         if input_tokens + max_new_tokens > self.context_limit:
             raise ValueError(f"context overflow: {input_tokens}+{max_new_tokens}>{self.context_limit}")
-        encoded = {key: value.to("cuda:0") for key, value in encoded.items()}
+        encoded = {key: value.to(self.device) for key, value in encoded.items()}
         generation_options = {}
         if self.json_decoder is not None:
             from transformers import LogitsProcessorList
             generation_options["logits_processor"] = LogitsProcessorList([self.json_decoder.new_logits_processor()])
+        allowed = ([SDPBackend.FLASH_ATTENTION] if self.sdpa_policy == "flash"
+                   else [SDPBackend.FLASH_ATTENTION, SDPBackend.EFFICIENT_ATTENTION, SDPBackend.MATH])
+        cache, cached_tokens, prefix_seconds = (self._prefix_cache_for(messages, encoded["input_ids"], allowed)
+                                                if self.prefix_cache else (None, 0, 0.0))
+        if cache is not None:
+            generation_options["past_key_values"] = cache
+            # A short query over a longer cached key needs an explicit attention mask, which FlashAttention does not
+            # accept; the memory-efficient kernel does (decode steps and the memory bound are unchanged).
+            if SDPBackend.EFFICIENT_ATTENTION not in allowed:
+                allowed = allowed + [SDPBackend.EFFICIENT_ATTENTION]
         # Force a memory-efficient kernel rather than silently entering the
         # quadratic-memory math path on this 8 GB GPU. Unsupported devices fail
         # explicitly; all models in a comparison must use the same policy.
@@ -171,8 +238,6 @@ class TransformersBackend:
         # ZAC_SDPA_POLICY=flash (default, unchanged): FlashAttention only, fails explicitly where it is missing.
         # ZAC_SDPA_POLICY=auto: FlashAttention when the build and GPU have it, else memory-efficient, else math (deterministic
         # priority order). Needed on Windows builds of PyTorch (no flash kernels) and as a safety net on untested GPUs.
-        allowed = ([SDPBackend.FLASH_ATTENTION] if self.sdpa_policy == "flash"
-                   else [SDPBackend.FLASH_ATTENTION, SDPBackend.EFFICIENT_ATTENTION, SDPBackend.MATH])
         try:
             with torch.inference_mode(), sdpa_kernel(allowed):
                 generated = self.model.generate(
@@ -184,7 +249,7 @@ class TransformersBackend:
         finally:
             if hook is not None:
                 hook.remove()
-        torch.cuda.synchronize()
+        self._sync()
         if self.kernel_profile is not None and self.kernel_warmup:
             # A kernel the warm-up missed has just tuned once; pin it so it does not re-tune for other shapes.
             from .kernel_profile import pin_tuned
@@ -197,6 +262,9 @@ class TransformersBackend:
         record = {"input_tokens": input_tokens, "output_tokens": len(tokens),
                   "seconds": time.monotonic() - started,
                   "deadline_reached": time.monotonic() >= deadline}
+        if self.prefix_cache:
+            record["prefix_cached_tokens"] = cached_tokens
+            record["prefix_build_seconds"] = prefix_seconds
         if self.audit:
             record["audit"] = {**audit_record, "output_ids": tensor_digest(tokens, torch),
                                "kernels_after": kernel_state()}
