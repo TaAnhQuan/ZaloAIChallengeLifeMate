@@ -13,6 +13,18 @@ once it is finished or superseded, and update links to it.
   rejected ask-when-ambiguous rule; results table.
 - **Rented RTX 3090 session:** [`agent/GPU_RENTAL_SESSION.md`](agent/GPU_RENTAL_SESSION.md): A30-class
   timing and bf16 vs NF4 (decision D4) on the 200 validation cases; scripts in `scripts/rental/`.
+- **WSL GPU baseline (T0):** [`agent/WSL_GPU_BASELINE_PLAN.md`](agent/WSL_GPU_BASELINE_PLAN.md): Linux (WSL) environment
+  on the RTX 3060, fresh small-run1 validation recognition, kernel profile and the release-settings baseline run
+  that Q2/Q3 A/B runs are compared with.
+- **Q2 argument conventions v3:** [`agent/Q2_ARGUMENT_CONVENTIONS.md`](agent/Q2_ARGUMENT_CONVENTIONS.md): which optional keys gold keeps
+  and when (request-conditional keep/drop rules from the training pool), `configs/argument_policy_v3.json`, A/B result.
+- **Q3 free-text arguments:** [`agent/Q3_FREE_TEXT.md`](agent/Q3_FREE_TEXT.md): what the pool says about gold free text,
+  the 17 baseline mismatches by kind, rules tried (command-stem strip kept as an opt-in flag, span snapping rejected).
+- **Q4 ID selection:** [`agent/Q4_ID_SELECTION.md`](agent/Q4_ID_SELECTION.md): why wrong IDs are the largest argument error, the ranker hint, lookup policy
+- **S1 prefix cache:** [`agent/S1_PREFIX_CACHE.md`](agent/S1_PREFIX_CACHE.md): reuse the prompt's KV cache across agent turns to cut the 43 deadline stops (opt-in `--prefix-cache`)
+- **Q5 ask when unresolved:** [`agent/Q5_ASK_WHEN_UNRESOLVED.md`](agent/Q5_ASK_WHEN_UNRESOLVED.md): plan only, per-request referent test plus pool gate for the 16 missed clarifications
+- **Q6 exclusion check:** [`agent/Q6_EXCLUSION_CHECK.md`](agent/Q6_EXCLUSION_CHECK.md): conditional/exception requests (bills over a limit, lights vs AC, negated fan) cause most extra writes; deterministic check, audit then block
+  and consistency check (opt-in flags), pool evidence and the A/B result.
 - [`agent/ERROR_ANALYSIS.md`](agent/ERROR_ANALYSIS.md): Nov 9 error analysis of the 200-case baseline: where the
   points go, label conventions, missed clarifications, ASR no-action, latency; fine-tuning go/no-go evidence.
 - [`agent/EXPERIMENT_WORKFLOW.md`](agent/EXPERIMENT_WORKFLOW.md): compare fixed baselines and commit implemented
