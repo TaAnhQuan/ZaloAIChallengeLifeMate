@@ -25,6 +25,7 @@ def document():
 
 
 class DemonstrationTests(unittest.TestCase):
+    @unittest.skipUnless((ROOT / "configs/agent_demonstrations_v1.json").exists(), "needs the demonstration files built from the organizer data (docs/REPRODUCE.md)")
     def test_frozen_examples_exclude_entire_development_suite(self):
         suite = json.loads((ROOT / "configs/agent_benchmark_ids.json").read_text())
         examples = load_demonstrations(ROOT / "configs/agent_demonstrations_v1.json",

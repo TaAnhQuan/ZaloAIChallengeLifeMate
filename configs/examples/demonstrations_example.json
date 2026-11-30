@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "source_split": "train",
+  "note": "Synthetic, invented demonstrations in the same schema as the real ones. They contain no organizer data and exist so the tests and the demo run without the dataset.",
+  "examples": [
+    {
+      "source_id": "train_example_1",
+      "payload": {
+        "context": {"current_time": "2026-01-01T09:00:00+07:00"},
+        "history": [],
+        "request_text": "Đặt báo thức bảy giờ sáng mai.",
+        "steps": [
+          {"action": {"action": "call", "name": "alarm.create", "arguments": {"time": "2026-01-02T07:00:00+07:00"}}, "observation": {"ok": true, "alarm_id": "alarm_example"}},
+          {"action": {"action": "finish"}}
+        ]
+      }
+    },
+    {
+      "source_id": "train_example_2",
+      "payload": {
+        "context": {"current_time": "2026-01-01T09:00:00+07:00"},
+        "history": [],
+        "request_text": "Gọi cho bạn Lan giúp mình.",
+        "steps": [
+          {"action": {"action": "call", "name": "contacts.search", "arguments": {"query": "Lan"}}, "observation": {"ok": true, "contacts": [{"id": "c_example", "name": "Lan"}]}},
+          {"action": {"action": "call", "name": "phone.call", "arguments": {"contact_id": "c_example"}}, "observation": {"ok": true}},
+          {"action": {"action": "finish"}}
+        ]
+      }
+    },
+    {
+      "source_id": "train_example_3",
+      "payload": {
+        "context": {"current_time": "2026-01-01T09:00:00+07:00"},
+        "history": [],
+        "request_text": "Nhắc mình mua sữa lúc năm giờ chiều nay.",
+        "steps": [
+          {"action": {"action": "call", "name": "reminders.create", "arguments": {"content": "mua sữa", "time": "2026-01-01T17:00:00+07:00"}}, "observation": {"ok": true}},
+          {"action": {"action": "finish"}}
+        ]
+      }
+    }
+  ]
+}

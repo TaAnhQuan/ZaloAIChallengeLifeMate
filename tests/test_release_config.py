@@ -10,6 +10,8 @@ from tests import test_docker_predict as docker_tests
 
 ROOT = Path(__file__).resolve().parents[1]
 RELEASE = ROOT / "configs/release_agent_v1.json"
+ORGANIZER_FILES = (ROOT / "configs/agent_demonstration_bank_v1.json").exists() and (ROOT / "configs/agent_demonstrations_v1.json").exists()
+skip_without_data = unittest.skipUnless(ORGANIZER_FILES, "needs the demonstration files built from the organizer data (docs/REPRODUCE.md)")
 
 
 class LoadTests(unittest.TestCase):
@@ -20,6 +22,7 @@ class LoadTests(unittest.TestCase):
         path.write_text(json.dumps(document), encoding="utf-8")
         return path
 
+    @skip_without_data
     def test_repository_release_config_loads_with_all_files(self):
         settings = load_agent_settings(RELEASE, ROOT)
         self.assertEqual(settings.guard_mode, "enforce")
@@ -38,6 +41,7 @@ class LoadTests(unittest.TestCase):
                                                   "number_hints": False, "date_hints": False, "contact_canonical": False,
                                                   "contact_recovery": False, "ask_when_ambiguous": False})
 
+    @skip_without_data
     def test_exclusion_check_reaches_run_options_only_when_on(self):
         for mode in ("audit", "block"):
             settings = load_agent_settings(self.write({"schema": "lifemate-agent-release-v1", "exclusion_check": mode}), ROOT)
@@ -63,6 +67,7 @@ class DockerLoopTests(unittest.TestCase):
     fixture = docker_tests.PredictTests
     setUp, backend, run_predict = fixture.setUp, fixture.backend, fixture.run_predict
 
+    @skip_without_data
     def test_settings_reach_every_sample(self):
         settings = load_agent_settings(RELEASE, ROOT)
         seen = []

@@ -177,7 +177,7 @@ class AudioInferenceTests(unittest.TestCase):
         output = self.root / "output"
         args = ["--data-root", str(self.data), "--split", "public_test", "--output-dir", str(output),
                 "--asr-python", str(Path(__file__)),  # Existence only; subprocess is mocked.
-                "--demonstrations", str(ROOT / "configs/agent_demonstrations_v1.json"),
+                "--demonstrations", str(ROOT / "configs/examples/demonstrations_example.json"),
                 *(["--backend", "transformers"] if ollama_url is None else   # never pick the real Ollama by accident
                   ["--backend", "ollama", "--ollama-url", ollama_url])]
         args += list(extra)

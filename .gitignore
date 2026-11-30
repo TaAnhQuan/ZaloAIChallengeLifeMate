@@ -39,3 +39,8 @@ asr_output/**/*.tmp
 submission.jsonl
 **/submission.jsonl
 .claude/settings.local.json
+
+# Organizer data and files generated from it (never committed; see docs/REPRODUCE.md)
+asr_output/*.jsonl
+configs/agent_demonstration_bank_v1.json
+configs/agent_demonstrations_v1.json
